@@ -9,6 +9,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import android.util.LruCache
+import android.util.Size
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -23,6 +25,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -46,6 +49,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.sp
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalTopLevelBottomBarVisibleSetter
 import dev.anilbeesetti.nextplayer.core.ui.theme.LocalLiquidGlass
 import androidx.compose.ui.platform.LocalDensity
@@ -114,6 +121,8 @@ data class AudioTrackItem(
     val folder: String,
     val durationMs: Long,
     val dateAdded: Long = 0L,
+    val albumId: Long = 0L,
+    val formatLabel: String = "",
 )
 
 fun EntryProviderScope<NavKey>.audioNavGraph(
@@ -751,19 +760,10 @@ fun AudioLibraryScreen(
                             modifier = Modifier.padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primaryContainer),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = NextIcons.Audio,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                )
-                            }
+                            AudioTrackArtwork(
+                                albumId = track.albumId,
+                                formatLabel = track.formatLabel,
+                            )
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -1180,6 +1180,78 @@ fun AudioLibraryScreen(
     }
 }
 
+private val audioArtworkCache = LruCache<Long, ImageBitmap>(120)
+
+@Composable
+private fun AudioTrackArtwork(
+    albumId: Long,
+    formatLabel: String,
+) {
+    val context = LocalContext.current
+    var artwork by remember(albumId) {
+        mutableStateOf(if (albumId > 0L) audioArtworkCache.get(albumId) else null)
+    }
+
+    LaunchedEffect(albumId) {
+        if (albumId > 0L && artwork == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val loaded = withContext(Dispatchers.IO) {
+                runCatching {
+                    val albumUri = ContentUris.withAppendedId(
+                        Uri.parse("content://media/external/audio/albumart"),
+                        albumId,
+                    )
+                    context.contentResolver.loadThumbnail(albumUri, Size(128, 128), null).asImageBitmap()
+                }.getOrNull()
+            }
+            if (loaded != null) {
+                audioArtworkCache.put(albumId, loaded)
+                artwork = loaded
+            }
+        }
+    }
+
+    Box(modifier = Modifier.size(44.dp)) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (artwork != null) {
+                Image(
+                    bitmap = artwork!!,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Icon(
+                    imageVector = NextIcons.Audio,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        }
+        if (formatLabel.isNotBlank()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f))
+                    .padding(horizontal = 3.dp, vertical = 1.dp),
+            ) {
+                Text(
+                    text = formatLabel,
+                    fontSize = 8.sp,
+                    lineHeight = 9.sp,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
+}
+
 private fun formatAudioDuration(ms: Long): String {
     val totalSec = (ms / 1000).coerceAtLeast(0)
     val h = totalSec / 3600
@@ -1202,6 +1274,7 @@ private suspend fun loadAudioTracks(context: Context): List<AudioTrackItem> =
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.DATA,
             MediaStore.Audio.Media.DATE_ADDED,
+            MediaStore.Audio.Media.ALBUM_ID,
         )
         val sort = "${MediaStore.Audio.Media.TITLE} ASC"
         runCatching {
@@ -1218,6 +1291,7 @@ private suspend fun loadAudioTracks(context: Context): List<AudioTrackItem> =
                 val durCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
                 val dataCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
                 val dateCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
+                val albumCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
                 while (c.moveToNext()) {
                     val id = c.getLong(idCol)
                     val uri = ContentUris.withAppendedId(
@@ -1229,9 +1303,12 @@ private suspend fun loadAudioTracks(context: Context): List<AudioTrackItem> =
                         .takeIf { it.isNotBlank() && it != "<unknown>" } ?: "Unknown"
                     val dur = c.getLong(durCol)
                     val path = c.getString(dataCol).orEmpty()
-                    val folder = File(path).parentFile?.name ?: "Audio"
+                    val file = File(path)
+                    val folder = file.parentFile?.name ?: "Audio"
+                    val formatLabel = file.extension.uppercase().take(4)
                     val dateAdded = c.getLong(dateCol)
-                    list.add(AudioTrackItem(uri, title, artist, folder, dur, dateAdded))
+                    val albumId = c.getLong(albumCol)
+                    list.add(AudioTrackItem(uri, title, artist, folder, dur, dateAdded, albumId, formatLabel))
                 }
             }
         }

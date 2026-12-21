@@ -18,6 +18,7 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -77,6 +78,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.LocalTopLevelFabSetter
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabState
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.navigation.MiniPlayer
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationBar
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationRail
 import dev.anilbeesetti.nextplayer.navigation.TopLevelDestination
@@ -343,19 +345,24 @@ fun NavigationLayout(
         Scaffold(
             modifier = modifier,
             bottomBar = {
-                AnimatedVisibility(
-                    visible = showNavigation && showBottomBar,
-                    enter = fadeIn() + slideInVertically { it },
-                    exit = fadeOut() + slideOutVertically { it },
-                ) {
-                    NextNavigationBar(
-                        state = state,
-                        fabState = displayedFabState,
-                        contentFocusRequester = contentFocusRequester,
-                        fabFocusRequester = fabFocusRequester,
-                        showFabOnly = showNavRail,
-                        isCompact = isBottomBarCompact,
-                    )
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    if (showNavigation && showBottomBar) {
+                        MiniPlayer()
+                    }
+                    AnimatedVisibility(
+                        visible = showNavigation && showBottomBar,
+                        enter = fadeIn() + slideInVertically { it },
+                        exit = fadeOut() + slideOutVertically { it },
+                    ) {
+                        NextNavigationBar(
+                            state = state,
+                            fabState = displayedFabState,
+                            contentFocusRequester = contentFocusRequester,
+                            fabFocusRequester = fabFocusRequester,
+                            showFabOnly = showNavRail,
+                            isCompact = isBottomBarCompact,
+                        )
+                    }
                 }
             },
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
