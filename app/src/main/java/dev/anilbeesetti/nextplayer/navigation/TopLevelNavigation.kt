@@ -4,6 +4,7 @@ import android.os.Build
 import android.view.RoundedCorner
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
@@ -11,13 +12,18 @@ import androidx.compose.animation.animateBounds
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -49,6 +55,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableIntState
@@ -442,6 +450,7 @@ fun NextNavigationBar(
     contentFocusRequester: FocusRequester,
     fabFocusRequester: FocusRequester,
     showFabOnly: Boolean = false,
+    isCompact: Boolean = false,
 ) {
     val isTv = LocalContext.current.isTelevision
     Box(
@@ -465,28 +474,18 @@ fun NextNavigationBar(
         contentAlignment = Alignment.BottomCenter,
     ) {
         val isGlass = LocalLiquidGlass.current
+        val fabSize by animateDpAsState(
+            targetValue = if (isCompact) 44.dp else 52.dp,
+            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+            label = "fab_size",
+        )
         if (!showFabOnly) {
             Box(
                 modifier = Modifier
-                    .graphicsLayer(
-                        shadowElevation = with(LocalDensity.current) { if (isGlass) 12.dp.toPx() else 6.dp.toPx() },
-                        shape = CircleShape,
-                    )
                     .clip(shape = CircleShape)
                     .background(
-                        if (isGlass) Color(0xCC0D1824) else MaterialTheme.colorScheme.surfaceContainer,
+                        if (isGlass) Color(0xB80E161E) else MaterialTheme.colorScheme.surfaceContainer,
                     )
-                    .thenIf(isGlass) {
-                        border(
-                            BorderStroke(
-                                1.dp,
-                                Brush.verticalGradient(
-                                    listOf(Color(0x5534D399), Color(0x18FFFFFF)),
-                                ),
-                            ),
-                            CircleShape,
-                        )
-                    }
                     .padding(4.dp),
             ) {
                 Row(
@@ -498,13 +497,14 @@ fun NextNavigationBar(
                         isSelected = { it.route == state.topLevelRoute },
                         onDestinationClick = { state.switchTo(it.route) },
                         embedded = true,
+                        isCompact = isCompact,
                     )
 
                     fabState?.let { fab ->
                         androidx.compose.material3.Surface(
                             onClick = fab.onClick,
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(fabSize)
                                 .testTag(tag = "top_level_fab")
                                 .focusRequester(focusRequester = fabFocusRequester)
                                 .tvFocusRing(shape = CircleShape)
@@ -516,6 +516,7 @@ fun NextNavigationBar(
                                     }
                                 },
                             shape = CircleShape,
+                            shadowElevation = 0.dp,
                             color = MaterialTheme.colorScheme.primaryContainer,
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         ) {
@@ -636,9 +637,20 @@ fun NavigationView(
     isSelected: (TopLevelDestination) -> Boolean,
     onDestinationClick: (TopLevelDestination) -> Unit,
     embedded: Boolean = false,
+    isCompact: Boolean = false,
 ) {
     val animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Rect>()
     val boundsTransform = remember { BoundsTransform { _, _ -> animationSpec } }
+    val itemVerticalPadding by animateDpAsState(
+        targetValue = if (isCompact) 10.dp else 8.dp,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "nav_item_vpad",
+    )
+    val itemHorizontalPadding by animateDpAsState(
+        targetValue = if (isCompact) 16.dp else 14.dp,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "nav_item_hpad",
+    )
 
     val isGlass = LocalLiquidGlass.current
     Box(
@@ -646,25 +658,10 @@ fun NavigationView(
             modifier
         } else {
             modifier
-                .graphicsLayer(
-                    shadowElevation = with(LocalDensity.current) { if (isGlass) 12.dp.toPx() else 6.dp.toPx() },
-                    shape = CircleShape,
-                )
                 .clip(shape = CircleShape)
                 .background(
-                    if (isGlass) Color(0xCC0D1824) else MaterialTheme.colorScheme.surfaceContainer,
+                    if (isGlass) Color(0xB80E161E) else MaterialTheme.colorScheme.surfaceContainer,
                 )
-                .thenIf(isGlass) {
-                    border(
-                        BorderStroke(
-                            1.dp,
-                            Brush.verticalGradient(
-                                listOf(Color(0x5534D399), Color(0x18FFFFFF)),
-                            ),
-                        ),
-                        CircleShape,
-                    )
-                }
                 .padding(4.dp)
         },
     ) {
@@ -678,6 +675,10 @@ fun NavigationView(
                                 .animateBounds(
                                     lookaheadScope = this@LookaheadScope,
                                     boundsTransform = boundsTransform,
+                                )
+                                .graphicsLayer(
+                                    shadowElevation = with(LocalDensity.current) { 8.dp.toPx() },
+                                    shape = CircleShape,
                                 )
                                 .clip(shape = CircleShape)
                                 .background(MaterialTheme.colorScheme.secondaryContainer),
@@ -711,8 +712,8 @@ fun NavigationView(
                                     interactionSource = null,
                                 )
                                 .padding(
-                                    horizontal = 16.dp,
-                                    vertical = 12.dp,
+                                    horizontal = itemHorizontalPadding,
+                                    vertical = itemVerticalPadding,
                                 ),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -727,8 +728,21 @@ fun NavigationView(
                                 Icon(
                                     imageVector = destination.icon,
                                     contentDescription = stringResource(destination.labelRes),
-                                    modifier = Modifier.size(24.dp),
+                                    modifier = Modifier.size(22.dp),
                                 )
+                                AnimatedVisibility(
+                                    visible = !isCompact,
+                                    enter = fadeIn(tween(180)) + expandVertically(tween(200)),
+                                    exit = fadeOut(tween(150)) + shrinkVertically(tween(200)),
+                                ) {
+                                    Text(
+                                        text = stringResource(destination.labelRes),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
                     }

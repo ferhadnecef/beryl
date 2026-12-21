@@ -46,6 +46,10 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -309,6 +313,20 @@ fun NavigationLayout(
     )
     var displayedFabState by remember { mutableStateOf<TopLevelFabState?>(value = null) }
     LaunchedEffect(key1 = selectedFabState) { selectedFabState?.let { displayedFabState = it } }
+    var isBottomBarCompact by remember { mutableStateOf(false) }
+    LaunchedEffect(state.topLevelRoute) { isBottomBarCompact = false }
+    val navScrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < -10f) {
+                    isBottomBarCompact = true
+                } else if (available.y > 10f) {
+                    isBottomBarCompact = false
+                }
+                return Offset.Zero
+            }
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -325,6 +343,7 @@ fun NavigationLayout(
                         contentFocusRequester = contentFocusRequester,
                         fabFocusRequester = fabFocusRequester,
                         showFabOnly = showNavRail,
+                        isCompact = isBottomBarCompact,
                     )
                 }
             },
@@ -334,6 +353,7 @@ fun NavigationLayout(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .nestedScroll(navScrollConnection)
                         .thenIf(condition = isTv) {
                             // The FAB sits outside screen content, whose full-height focus groups
                             // overlap it. Enter the content explicitly instead of searching the rail.
