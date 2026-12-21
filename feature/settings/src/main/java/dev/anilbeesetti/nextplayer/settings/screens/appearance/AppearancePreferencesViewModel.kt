@@ -51,6 +51,18 @@ class AppearancePreferencesViewModel(
 
             is AppearancePreferencesEvent.ToggleUseHighContrastDarkTheme ->
                 toggleUseHighContrastDarkTheme()
+
+            is AppearancePreferencesEvent.ToggleUseLiquidGlass ->
+                toggleUseLiquidGlass()
+
+            is AppearancePreferencesEvent.MoveTab ->
+                moveTab(action.name, action.delta)
+
+            is AppearancePreferencesEvent.ToggleTabVisibility ->
+                toggleTabVisibility(action.name)
+
+            is AppearancePreferencesEvent.ResetTabs ->
+                resetTabs()
         }
     }
 
@@ -91,7 +103,61 @@ class AppearancePreferencesViewModel(
     private fun toggleUseHighContrastDarkTheme() {
         viewModelScope.launch {
             preferencesRepository.updateApplicationPreferences {
-                it.copy(useHighContrastDarkTheme = !it.useHighContrastDarkTheme)
+                val next = !it.useHighContrastDarkTheme
+                it.copy(
+                    useHighContrastDarkTheme = next,
+                    useLiquidGlass = if (next) false else it.useLiquidGlass,
+                )
+            }
+        }
+    }
+
+    private fun toggleUseLiquidGlass() {
+        viewModelScope.launch {
+            preferencesRepository.updateApplicationPreferences {
+                val next = !it.useLiquidGlass
+                it.copy(
+                    useLiquidGlass = next,
+                    useHighContrastDarkTheme = if (next) false else it.useHighContrastDarkTheme,
+                )
+            }
+        }
+    }
+
+    private fun moveTab(name: String, delta: Int) {
+        viewModelScope.launch {
+            preferencesRepository.updateApplicationPreferences { prefs ->
+                val list = prefs.tabOrder.ifEmpty { ApplicationPreferences.DEFAULT_TAB_ORDER }.toMutableList()
+                val idx = list.indexOf(name)
+                val target = idx + delta
+                if (idx in list.indices && target in list.indices) {
+                    val tmp = list[idx]
+                    list[idx] = list[target]
+                    list[target] = tmp
+                }
+                prefs.copy(tabOrder = list)
+            }
+        }
+    }
+
+    private fun toggleTabVisibility(name: String) {
+        if (name == "MEDIA" || name == "MORE") return
+        viewModelScope.launch {
+            preferencesRepository.updateApplicationPreferences { prefs ->
+                val hidden = prefs.hiddenTabs.toMutableSet()
+                if (name in hidden) hidden.remove(name) else hidden.add(name)
+                prefs.copy(hiddenTabs = hidden)
+            }
+        }
+    }
+
+    private fun resetTabs() {
+        viewModelScope.launch {
+            preferencesRepository.updateApplicationPreferences {
+                it.copy(
+                    tabOrder = ApplicationPreferences.DEFAULT_TAB_ORDER,
+                    hiddenTabs = emptySet(),
+                )
             }
         }
     }
@@ -111,8 +177,13 @@ sealed interface AppearancePreferencesEvent {
     data class UpdateThemeConfig(val themeConfig: ThemeConfig) : AppearancePreferencesEvent
     data object ToggleUseDynamicColors : AppearancePreferencesEvent
     data object ToggleUseHighContrastDarkTheme : AppearancePreferencesEvent
+    data object ToggleUseLiquidGlass : AppearancePreferencesEvent
+    data class MoveTab(val name: String, val delta: Int) : AppearancePreferencesEvent
+    data class ToggleTabVisibility(val name: String) : AppearancePreferencesEvent
+    data object ResetTabs : AppearancePreferencesEvent
 }
 
 sealed interface AppearancePreferenceDialog {
     data object Theme : AppearancePreferenceDialog
+    data object Tabs : AppearancePreferenceDialog
 }

@@ -2,27 +2,36 @@ package dev.anilbeesetti.nextplayer.settings.screens.appearance
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.ClickablePreferenceItem
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitch
@@ -113,6 +122,27 @@ private fun AppearancePreferencesScreenContent(
                     onClick = {
                         onAction(AppearancePreferencesEvent.ToggleUseHighContrastDarkTheme)
                     },
+                )
+                PreferenceSwitch(
+                    title = stringResource(R.string.liquid_glass_theme),
+                    description = stringResource(R.string.liquid_glass_theme_desc),
+                    icon = NextIcons.Appearance,
+                    isChecked = state.preferences.useLiquidGlass,
+                    onClick = {
+                        onAction(AppearancePreferencesEvent.ToggleUseLiquidGlass)
+                    },
+                )
+                ClickablePreferenceItem(
+                    title = stringResource(R.string.customize_tabs),
+                    description = stringResource(R.string.customize_tabs_desc),
+                    icon = NextIcons.Playlist,
+                    onClick = {
+                        onAction(
+                            AppearancePreferencesEvent.ShowDialog(
+                                value = AppearancePreferenceDialog.Tabs,
+                            ),
+                        )
+                    },
                     isLastItem = !supportsDynamicTheming(),
                 )
                 if (supportsDynamicTheming()) {
@@ -150,6 +180,69 @@ private fun AppearancePreferencesScreenContent(
                                     onAction(AppearancePreferencesEvent.ShowDialog(value = null))
                                 },
                             )
+                        }
+                    }
+                }
+
+                AppearancePreferenceDialog.Tabs -> {
+                    val tabs = state.preferences.tabOrder.ifEmpty {
+                        ApplicationPreferences.DEFAULT_TAB_ORDER
+                    }
+                    OptionsDialog(
+                        text = stringResource(id = R.string.customize_tabs),
+                        onDismissClick = {
+                            onAction(AppearancePreferencesEvent.ShowDialog(value = null))
+                        },
+                    ) {
+                        items(tabs) { tabName ->
+                            val required = tabName == "MEDIA" || tabName == "MORE"
+                            val label = when (tabName) {
+                                "MEDIA" -> stringResource(R.string.home)
+                                "PLAYLISTS" -> stringResource(R.string.playlists)
+                                "NETWORK" -> stringResource(R.string.network)
+                                "MORE" -> stringResource(R.string.more)
+                                else -> tabName
+                            }
+                            val idx = tabs.indexOf(tabName)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Checkbox(
+                                    checked = required || tabName !in state.preferences.hiddenTabs,
+                                    enabled = !required,
+                                    onCheckedChange = {
+                                        onAction(AppearancePreferencesEvent.ToggleTabVisibility(tabName))
+                                    },
+                                )
+                                Text(
+                                    text = label,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                                IconButton(
+                                    enabled = idx > 0,
+                                    onClick = { onAction(AppearancePreferencesEvent.MoveTab(tabName, -1)) },
+                                ) {
+                                    Text("▲")
+                                }
+                                IconButton(
+                                    enabled = idx < tabs.lastIndex,
+                                    onClick = { onAction(AppearancePreferencesEvent.MoveTab(tabName, 1)) },
+                                ) {
+                                    Text("▼")
+                                }
+                            }
+                        }
+                        item {
+                            TextButton(
+                                onClick = { onAction(AppearancePreferencesEvent.ResetTabs) },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(stringResource(R.string.reset_default))
+                            }
                         }
                     }
                 }

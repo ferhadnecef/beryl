@@ -134,7 +134,8 @@ class MainActivity : FragmentActivity() {
 
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
-            val shouldUseDarkTheme = shouldUseDarkTheme(state = state)
+            val liquidGlass = shouldUseLiquidGlass(state = state)
+            val shouldUseDarkTheme = liquidGlass || shouldUseDarkTheme(state = state)
 
             LaunchedEffect(key1 = shouldUseDarkTheme) {
                 darkSystemBars = shouldUseDarkTheme
@@ -150,13 +151,18 @@ class MainActivity : FragmentActivity() {
             NextPlayerTheme(
                 darkTheme = shouldUseDarkTheme,
                 highContrastDarkTheme = shouldUseHighContrastDarkTheme(state = state),
+                liquidGlassTheme = liquidGlass,
                 dynamicColor = shouldUseDynamicTheming(state = state),
             ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
-                    val navState = rememberTopLevelNavState()
+                    val prefs = (state as? MainActivityUiState.Success)?.preferences
+                    val navState = rememberTopLevelNavState(
+                        tabOrder = prefs?.tabOrder.orEmpty(),
+                        hiddenTabs = prefs?.hiddenTabs.orEmpty(),
+                    )
 
                     LaunchedEffect(key1 = pendingPlaylistId) {
                         pendingPlaylistId?.let { playlistId ->
@@ -392,4 +398,10 @@ fun shouldUseHighContrastDarkTheme(state: MainActivityUiState): Boolean = when (
 fun shouldUseDynamicTheming(state: MainActivityUiState): Boolean = when (state) {
     MainActivityUiState.Loading -> false
     is MainActivityUiState.Success -> state.preferences.useDynamicColors
+}
+
+@Composable
+fun shouldUseLiquidGlass(state: MainActivityUiState): Boolean = when (state) {
+    MainActivityUiState.Loading -> false
+    is MainActivityUiState.Success -> state.preferences.useLiquidGlass
 }

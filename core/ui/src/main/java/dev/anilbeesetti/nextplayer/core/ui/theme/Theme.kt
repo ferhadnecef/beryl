@@ -10,7 +10,38 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+
+val LocalLiquidGlass = compositionLocalOf { false }
+
+private val liquidGlassScheme = darkColorScheme(
+    primary = Color(0xFF10B981),
+    onPrimary = Color(0xFF003825),
+    primaryContainer = Color(0xFF047857),
+    onPrimaryContainer = Color(0xFFD1FAE5),
+    secondary = Color(0xFF34D399),
+    onSecondary = Color(0xFF003825),
+    secondaryContainer = Color(0x3310B981),
+    onSecondaryContainer = Color(0xFFD1FAE5),
+    tertiary = Color(0xFF6EE7B7),
+    onTertiary = Color(0xFF003825),
+    background = Color(0xFF060B10),
+    onBackground = Color(0xFFF1F5F9),
+    surface = Color(0xCC0D151F),
+    onSurface = Color(0xFFF1F5F9),
+    surfaceVariant = Color(0xB3162231),
+    onSurfaceVariant = Color(0xFFCBD5E1),
+    outline = Color(0x3D34D399),
+    outlineVariant = Color(0x24FFFFFF),
+    surfaceContainerLowest = Color(0xB3070D14),
+    surfaceContainerLow = Color(0xBF0B131D),
+    surfaceContainer = Color(0xCC111C29),
+    surfaceContainerHigh = Color(0xD9172536),
+    surfaceContainerHighest = Color(0xE61E2F44),
+)
 
 private val lightScheme = lightColorScheme(
     primary = primaryLight,
@@ -244,10 +275,13 @@ private val highContrastDarkColorScheme = darkColorScheme(
 fun NextPlayerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     highContrastDarkTheme: Boolean = false,
-    dynamicColor: Boolean = true,
+    liquidGlassTheme: Boolean = false,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = when {
+        liquidGlassTheme -> liquidGlassScheme
+
         dynamicColor && supportsDynamicTheming() -> {
             val context = LocalContext.current
             when {
@@ -288,12 +322,14 @@ fun NextPlayerTheme(
         else -> lightScheme
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        motionScheme = MotionScheme.expressive(),
-        content = content,
-    )
+    CompositionLocalProvider(LocalLiquidGlass provides liquidGlassTheme) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            motionScheme = MotionScheme.expressive(),
+            content = content,
+        )
+    }
 }
 
 @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)

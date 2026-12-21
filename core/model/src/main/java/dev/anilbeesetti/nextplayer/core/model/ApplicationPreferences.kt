@@ -8,7 +8,10 @@ data class ApplicationPreferences(
     val sortOrder: Sort.Order = Sort.Order.ASCENDING,
     val themeConfig: ThemeConfig = ThemeConfig.SYSTEM,
     val useHighContrastDarkTheme: Boolean = false,
-    val useDynamicColors: Boolean = true,
+    val useLiquidGlass: Boolean = false,
+    val useDynamicColors: Boolean = false,
+    val tabOrder: List<String> = DEFAULT_TAB_ORDER,
+    val hiddenTabs: Set<String> = emptySet(),
     val markLastPlayedMedia: Boolean = true,
     val isHistoryPaused: Boolean = false,
     val includeNetworkWatchHistory: Boolean = true,
@@ -41,5 +44,6 @@ data class ApplicationPreferences(
 
     companion object {
         const val DEFAULT_THUMBNAIL_FRAME_POSITION = 0.33f
+        val DEFAULT_TAB_ORDER = listOf("MEDIA", "PLAYLISTS", "NETWORK", "MORE")
     }
 }

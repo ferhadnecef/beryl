@@ -16,6 +16,11 @@
     <string name="settings_import_failed">Could not finish importing settings. Please try again.</string>
     <string name="settings_import_invalid">Could not read this file, or it contains no supported JSON settings</string>
     <string name="app_name" translatable="false">Vireon</string>
+    <string name="liquid_glass_theme">Liquid Glass</string>
+    <string name="liquid_glass_theme_desc">Translucent glass surfaces with Emerald glow</string>
+    <string name="customize_tabs">Customize tabs</string>
+    <string name="customize_tabs_desc">Reorder or hide bottom navigation tabs</string>
+    <string name="reset_default">Reset</string>
     <string name="about_description">Version, support, credits</string>
     <string name="about_name">About</string>
     <string name="appearance_description">Adjust the app to your liking</string>

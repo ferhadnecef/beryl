@@ -21,7 +21,9 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -103,6 +105,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabState
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.core.ui.theme.LocalLiquidGlass
 import dev.anilbeesetti.nextplayer.feature.more.navigation.MoreRoute
 import dev.anilbeesetti.nextplayer.feature.network.navigation.NetworkRoute
 import dev.anilbeesetti.nextplayer.feature.playlist.navigation.PlaylistListRoute
@@ -145,17 +148,33 @@ enum class TopLevelDestination(
 }
 
 @Composable
-fun rememberTopLevelNavState(): TopLevelNavState {
-    val destinations = TopLevelDestination.entries
+fun rememberTopLevelNavState(
+    tabOrder: List<String> = emptyList(),
+    hiddenTabs: Set<String> = emptySet(),
+): TopLevelNavState {
+    val all = TopLevelDestination.entries
+    val ordered = remember(tabOrder, hiddenTabs) {
+        val byName = all.associateBy { it.name }
+        val custom = tabOrder.mapNotNull { byName[it] }
+        val remaining = all.filter { it !in custom }
+        (custom + remaining).filter { dest ->
+            dest == TopLevelDestination.MEDIA || dest == TopLevelDestination.MORE || dest.name !in hiddenTabs
+        }
+    }
+    val destinations = ordered.ifEmpty { all }
     // Each tab keeps its own back stack; rememberNavBackStack persists it across config change and
     // process death.
-    val backStacks = destinations.associate { dest ->
+    val backStacks = all.associate { dest ->
         val backStack = rememberNavBackStack(dest.route)
         backStack.ensureRoot(dest.route)
         dest.route to backStack
     }
     val selectedIndex = rememberSaveable { mutableIntStateOf(value = 0) }
+    if (selectedIndex.intValue >= destinations.size) {
+        selectedIndex.intValue = 0
+    }
     return remember(
+        destinations,
         backStacks,
         selectedIndex,
     ) {
@@ -523,14 +542,28 @@ fun NavigationView(
     val animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Rect>()
     val boundsTransform = remember { BoundsTransform { _, _ -> animationSpec } }
 
+    val isGlass = LocalLiquidGlass.current
     Box(
         modifier = modifier
             .graphicsLayer(
-                shadowElevation = with(LocalDensity.current) { 6.dp.toPx() },
+                shadowElevation = with(LocalDensity.current) { if (isGlass) 12.dp.toPx() else 6.dp.toPx() },
                 shape = CircleShape,
             )
             .clip(shape = CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .background(
+                if (isGlass) Color(0xCC0D1824) else MaterialTheme.colorScheme.surfaceContainer,
+            )
+            .thenIf(isGlass) {
+                border(
+                    BorderStroke(
+                        1.dp,
+                        Brush.verticalGradient(
+                            listOf(Color(0x5534D399), Color(0x18FFFFFF)),
+                        ),
+                    ),
+                    CircleShape,
+                )
+            }
             .padding(4.dp),
     ) {
         LookaheadScope {
