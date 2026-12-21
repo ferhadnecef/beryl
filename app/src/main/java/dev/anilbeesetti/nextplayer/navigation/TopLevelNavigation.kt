@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
@@ -147,7 +148,7 @@ enum class TopLevelDestination(
     PLAYLISTS(
         PlaylistListRoute,
         NextIcons.Playlist,
-        R.string.playlists,
+        R.string.nav_playlists,
         TopLevelFabKey.PLAYLISTS,
     ),
     NETWORK(
@@ -525,8 +526,8 @@ fun NextNavigationBar(
                                 },
                             shape = CircleShape,
                             shadowElevation = 0.dp,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = if (isGlass) Color(0x14FFFFFF) else MaterialTheme.colorScheme.surfaceContainerHighest,
+                            contentColor = if (isGlass) Color.White else MaterialTheme.colorScheme.onSurface,
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 AnimatedContent(
@@ -706,6 +707,7 @@ fun NavigationView(
                         }
                         Column(
                             Modifier
+                                .width(60.dp)
                                 .height(itemHeight)
                                 .tvFocusRing(shape = RoundedCornerShape(99.dp))
                                 .clip(shape = CircleShape)
@@ -716,7 +718,7 @@ fun NavigationView(
                                     indication = null,
                                     interactionSource = null,
                                 )
-                                .padding(horizontal = 12.dp),
+                                .padding(horizontal = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
