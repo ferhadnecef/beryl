@@ -59,7 +59,7 @@ fun MiniPlayer(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val controller = rememberMediaController()
+    val controller = rememberMediaController(clearSurfaceOnRelease = false)
 
     var title by remember { mutableStateOf("") }
     var artist by remember { mutableStateOf("") }

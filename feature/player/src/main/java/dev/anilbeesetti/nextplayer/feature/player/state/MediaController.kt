@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 @UnstableApi
 @Composable
 fun rememberMediaController(
+    clearSurfaceOnRelease: Boolean = true,
     onBeforeRelease: () -> Unit = {},
     onExtrasChanged: (Bundle) -> Unit = {},
 ): MediaController? {
@@ -56,9 +57,11 @@ fun rememberMediaController(
         onStopOrDispose {
             connection.cancel()
             try {
-                mediaController?.clearVideoSurface()
-                // The service outlives these controls; clear suppression while still connected.
-                mediaController?.setIsScrubbingModeEnabled(enabled = false)
+                if (clearSurfaceOnRelease) {
+                    mediaController?.clearVideoSurface()
+                    // The service outlives these controls; clear suppression while still connected.
+                    mediaController?.setIsScrubbingModeEnabled(enabled = false)
+                }
                 currentOnBeforeRelease()
             } finally {
                 mediaController = null
