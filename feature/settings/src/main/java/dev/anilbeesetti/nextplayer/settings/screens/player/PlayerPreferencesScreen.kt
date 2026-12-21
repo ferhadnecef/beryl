@@ -27,6 +27,7 @@ import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Resume
 import dev.anilbeesetti.nextplayer.core.model.ScreenOrientation
+import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ClickablePreferenceItem
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
@@ -104,6 +105,18 @@ private fun PlayerPreferencesScreenContent(
                     isChecked = state.preferences.useMaterialYouControls,
                     onClick = { onAction(PlayerPreferencesUiEvent.ToggleUseMaterialYouControls) },
                     isFirstItem = true,
+                )
+                ClickablePreferenceItem(
+                    title = stringResource(id = R.string.seekbar_style),
+                    description = state.preferences.seekbarStyle.displayName(),
+                    icon = NextIcons.Appearance,
+                    onClick = {
+                        onAction(
+                            PlayerPreferencesUiEvent.ShowDialog(
+                                value = PlayerPreferenceDialog.SeekbarStyleDialog,
+                            ),
+                        )
+                    },
                 )
                 PreferenceSlider(
                     title = stringResource(R.string.controller_timeout),
@@ -308,6 +321,28 @@ private fun PlayerPreferencesScreenContent(
                     }
                 }
 
+                PlayerPreferenceDialog.SeekbarStyleDialog -> {
+                    OptionsDialog(
+                        text = stringResource(id = R.string.seekbar_style),
+                        onDismissClick = {
+                            onAction(PlayerPreferencesUiEvent.ShowDialog(value = null))
+                        },
+                    ) {
+                        items(SeekbarStyle.entries.toTypedArray()) { style ->
+                            RadioTextButton(
+                                text = style.displayName(),
+                                selected = style == state.preferences.seekbarStyle,
+                                onClick = {
+                                    onAction(
+                                        PlayerPreferencesUiEvent.UpdateSeekbarStyle(value = style),
+                                    )
+                                    onAction(PlayerPreferencesUiEvent.ShowDialog(value = null))
+                                },
+                            )
+                        }
+                    }
+                }
+
                 PlayerPreferenceDialog.ControlButtonsDialog -> {
                     OptionsDialog(
                         text = stringResource(id = R.string.control_buttons_alignment),
@@ -345,4 +380,13 @@ private fun PlayerPreferencesScreenPreview() {
             onAction = {},
         )
     }
+}
+
+@Composable
+private fun SeekbarStyle.displayName(): String = when (this) {
+    SeekbarStyle.STANDARD -> stringResource(id = R.string.seekbar_style_standard)
+    SeekbarStyle.THICK -> stringResource(id = R.string.seekbar_style_thick)
+    SeekbarStyle.SLIM -> stringResource(id = R.string.seekbar_style_slim)
+    SeekbarStyle.WAVY -> stringResource(id = R.string.seekbar_style_wavy)
+    SeekbarStyle.LIQUID -> stringResource(id = R.string.seekbar_style_liquid)
 }

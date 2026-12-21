@@ -171,6 +171,7 @@ internal fun MediaPlayerControls(
     CompositionLocalProvider(
         LocalControlsVisibilityState provides controlsVisibilityState,
         LocalUseMaterialYouControls provides playerPreferences.useMaterialYouControls,
+        LocalSeekbarStyle provides playerPreferences.seekbarStyle,
     ) {
         BoxWithConstraints(
             modifier = modifier

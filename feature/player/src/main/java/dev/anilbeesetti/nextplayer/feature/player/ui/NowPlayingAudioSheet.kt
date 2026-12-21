@@ -4,12 +4,16 @@ import android.content.Context
 import android.media.AudioManager
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -109,6 +113,16 @@ fun NowPlayingAudioSheet(
     var itemCount by remember { mutableIntStateOf(controller.mediaItemCount) }
     var showQueue by remember { mutableStateOf(false) }
     var showInfo by remember { mutableStateOf(false) }
+    var seekFeedbackText by remember { mutableStateOf<String?>(null) }
+    var seekFeedbackIsForward by remember { mutableStateOf(true) }
+    var seekFeedbackTick by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(seekFeedbackTick) {
+        if (seekFeedbackTick > 0) {
+            delay(650)
+            seekFeedbackText = null
+        }
+    }
 
     val formatLabel = remember(controller.currentMediaItem) {
         val uri = controller.currentMediaItem?.localConfiguration?.uri?.toString().orEmpty()
@@ -237,34 +251,77 @@ fun NowPlayingAudioSheet(
 
                     Spacer(Modifier.weight(0.5f))
 
-                    // Artwork Card
+                    // Artwork Card + Double-tap seek zones
                     Box(
                         modifier = Modifier
-                            .size(230.dp)
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(
-                                if (isGlass) {
-                                    Color(0xFF0E1A15)
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceContainerHigh
-                                },
-                            ),
+                            .fillMaxWidth()
+                            .height(240.dp)
+                            .pointerInput(Unit) {
+                                detectTapGestures(
+                                    onDoubleTap = { offset ->
+                                        val isForward = offset.x >= size.width / 2f
+                                        val delta = if (isForward) 10_000L else -10_000L
+                                        val target = (controller.currentPosition + delta)
+                                            .coerceIn(0L, durationMs.coerceAtLeast(0L))
+                                        controller.seekTo(target)
+                                        positionMs = target
+                                        seekFeedbackIsForward = isForward
+                                        seekFeedbackText = if (isForward) "+10s" else "-10s"
+                                        seekFeedbackTick++
+                                    },
+                                )
+                            },
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (artworkBitmap != null) {
-                            Image(
-                                bitmap = artworkBitmap,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        } else {
-                            Icon(
-                                imageVector = NextIcons.Audio,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(76.dp),
-                            )
+                        Box(
+                            modifier = Modifier
+                                .size(230.dp)
+                                .clip(RoundedCornerShape(28.dp))
+                                .background(
+                                    if (isGlass) {
+                                        Color(0xFF0E1A15)
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerHigh
+                                    },
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (artworkBitmap != null) {
+                                Image(
+                                    bitmap = artworkBitmap,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = NextIcons.Audio,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(76.dp),
+                                )
+                            }
+                        }
+
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = seekFeedbackText != null,
+                            enter = fadeIn(),
+                            exit = fadeOut(),
+                            modifier = Modifier
+                                .align(if (seekFeedbackIsForward) Alignment.CenterEnd else Alignment.CenterStart)
+                                .padding(horizontal = 12.dp),
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f),
+                            ) {
+                                Text(
+                                    text = seekFeedbackText.orEmpty(),
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                )
+                            }
                         }
                     }
 
