@@ -9,10 +9,8 @@
     <string name="customize_tabs_desc">Порядок и скрытие вкладок нижней панели</string>
     <string name="reset_default">Сбросить</string>
     <string name="audio_permission_prompt">Разрешите доступ к аудио для просмотра и воспроизведения треков</string>
-    <string name="grant_permission">Разрешить</string>
     <string name="search_audio_hint">Поиск аудио…</string>
     <string name="all_tracks">Все треки</string>
-    <string name="folders">Папки</string>
     <string name="ascending">По возрастанию</string>
     <string name="cancel">Отмена</string>
     <string name="descending">По убыванию</string>

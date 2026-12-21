@@ -22,10 +22,8 @@
     <string name="customize_tabs_desc">Reorder or hide bottom navigation tabs</string>
     <string name="reset_default">Reset</string>
     <string name="audio_permission_prompt">Allow audio access to browse and play tracks</string>
-    <string name="grant_permission">Grant permission</string>
     <string name="search_audio_hint">Search audio…</string>
     <string name="all_tracks">All tracks</string>
-    <string name="folders">Folders</string>
     <string name="about_description">Version, support, credits</string>
     <string name="about_name">About</string>
     <string name="appearance_description">Adjust the app to your liking</string>
