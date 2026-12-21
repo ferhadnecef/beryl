@@ -15,6 +15,9 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         applicationId = "com.ferhad.media"
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
         val ciRun = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
         versionCode = ciRun
         versionName = "1.0.0"

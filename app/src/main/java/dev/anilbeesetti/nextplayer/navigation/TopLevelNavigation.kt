@@ -482,9 +482,10 @@ fun NextNavigationBar(
                 FloatingActionButton(
                     onClick = fab.onClick,
                     modifier = Modifier
+                        .size(56.dp)
                         .testTag(tag = "top_level_fab")
                         .focusRequester(focusRequester = fabFocusRequester)
-                        .tvFocusRing(shape = MaterialTheme.shapes.large)
+                        .tvFocusRing(shape = CircleShape)
                         .focusProperties {
                             if (isTv) {
                                 up =
@@ -492,7 +493,7 @@ fun NextNavigationBar(
                                         ?: contentFocusRequester
                             }
                         },
-                    shape = MaterialTheme.shapes.large,
+                    shape = CircleShape,
                 ) {
                     AnimatedContent(
                         targetState = fab,

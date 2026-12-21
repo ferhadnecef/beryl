@@ -156,7 +156,7 @@ class AppearancePreferencesViewModel(
             preferencesRepository.updateApplicationPreferences {
                 it.copy(
                     tabOrder = ApplicationPreferences.DEFAULT_TAB_ORDER,
-                    hiddenTabs = emptySet(),
+                    hiddenTabs = ApplicationPreferences.DEFAULT_HIDDEN_TABS,
                 )
             }
         }

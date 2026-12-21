@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -126,7 +127,7 @@ internal fun MoreScreenContent(state: MoreUiState, onAction: (MoreAction) -> Uni
                     maxItemsInEachRow = 2,
                 ) {
                     FilledTonalButton(
-                        modifier = Modifier.weight(weight = 1f).tvFocusRing(),
+                        modifier = Modifier.weight(weight = 1f).height(48.dp).tvFocusRing(),
                         onClick = { onAction(MoreAction.OpenVault) },
                     ) {
                         Icon(
@@ -135,10 +136,10 @@ internal fun MoreScreenContent(state: MoreUiState, onAction: (MoreAction) -> Uni
                             modifier = Modifier.size(20.dp),
                         )
                         Spacer(modifier = Modifier.size(8.dp))
-                        Text(text = stringResource(R.string.vault))
+                        Text(text = stringResource(R.string.vault), maxLines = 1)
                     }
                     FilledTonalButton(
-                        modifier = Modifier.weight(weight = 1f).tvFocusRing(),
+                        modifier = Modifier.weight(weight = 1f).height(48.dp).tvFocusRing(),
                         onClick = { filePicker.launch(input = "video/*") },
                     ) {
                         Icon(
@@ -147,11 +148,11 @@ internal fun MoreScreenContent(state: MoreUiState, onAction: (MoreAction) -> Uni
                             modifier = Modifier.size(20.dp),
                         )
                         Spacer(modifier = Modifier.size(8.dp))
-                        Text(text = stringResource(R.string.pick_file))
+                        Text(text = stringResource(R.string.pick_file), maxLines = 1)
                     }
                     if (MediaOperationsService.supportsTrash()) {
                         FilledTonalButton(
-                            modifier = Modifier.weight(weight = 1f).tvFocusRing(),
+                            modifier = Modifier.weight(weight = 1f).height(48.dp).tvFocusRing(),
                             onClick = { onAction(MoreAction.OpenTrash) },
                         ) {
                             Icon(
@@ -160,9 +161,20 @@ internal fun MoreScreenContent(state: MoreUiState, onAction: (MoreAction) -> Uni
                                 modifier = Modifier.size(20.dp),
                             )
                             Spacer(modifier = Modifier.size(8.dp))
-                            Text(text = stringResource(R.string.trash))
+                            Text(text = stringResource(R.string.trash), maxLines = 1)
                         }
-                        Spacer(modifier = Modifier.weight(weight = 1f))
+                    }
+                    FilledTonalButton(
+                        modifier = Modifier.weight(weight = 1f).height(48.dp).tvFocusRing(),
+                        onClick = { onAction(MoreAction.OpenNetwork) },
+                    ) {
+                        Icon(
+                            imageVector = NextIcons.Network,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(text = stringResource(R.string.network), maxLines = 1)
                     }
                 }
                 HistorySection(
