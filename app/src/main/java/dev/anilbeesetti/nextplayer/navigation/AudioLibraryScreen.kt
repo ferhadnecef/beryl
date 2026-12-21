@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -28,6 +30,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -37,11 +40,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,13 +61,19 @@ import androidx.core.content.ContextCompat
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import dev.anilbeesetti.nextplayer.core.data.repository.PlaylistRepository
+import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
+import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
+import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.utils.PlayerApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import org.koin.compose.koinInject
 import java.io.File
 
 @Serializable
@@ -100,6 +112,20 @@ fun AudioLibraryScreen(
     onPlayTracks: (List<AudioTrackItem>, Int) -> Unit,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val preferencesRepository: PreferencesRepository = koinInject()
+    val playlistRepository: PlaylistRepository = koinInject()
+    val appPrefs by preferencesRepository.applicationPreferences.collectAsState(
+        initial = ApplicationPreferences(),
+    )
+    val allPlaylists by playlistRepository.observePlaylists().collectAsState(
+        initial = emptyList(),
+    )
+    val localPlaylists = remember(allPlaylists) {
+        allPlaylists.filter { it.type == PlaylistType.LOCAL }
+    }
+    var pendingPlaylistTracks by remember { mutableStateOf<List<AudioTrackItem>>(emptyList()) }
+    var newPlaylistName by remember { mutableStateOf("") }
     val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         Manifest.permission.READ_MEDIA_AUDIO
     } else {
@@ -250,8 +276,13 @@ fun AudioLibraryScreen(
         }
 
         if (groupByFolder && selectedFolder == null && query.isBlank()) {
-            val folders = remember(tracks) {
-                tracks.groupBy { it.folder }.entries.sortedBy { it.key.lowercase() }
+            val pinnedFolders = appPrefs.pinnedAudioFolders
+            val folders = remember(tracks, pinnedFolders) {
+                tracks.groupBy { it.folder }.entries.sortedWith(
+                    compareByDescending<Map.Entry<String, List<AudioTrackItem>>> {
+                        it.key in pinnedFolders
+                    }.thenBy { it.key.lowercase() },
+                )
             }
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -259,6 +290,7 @@ fun AudioLibraryScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(folders, key = { it.key }) { (folderName, itemsInFolder) ->
+                    val isPinned = folderName in pinnedFolders
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -268,20 +300,30 @@ fun AudioLibraryScreen(
                         shape = RoundedCornerShape(16.dp),
                     ) {
                         Row(
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(
                                 modifier = Modifier
                                     .size(42.dp)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                    .background(
+                                        if (isPinned) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.primaryContainer
+                                        },
+                                    ),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     imageVector = NextIcons.Folder,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    tint = if (isPinned) {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    } else {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    },
                                 )
                             }
                             Spacer(Modifier.width(12.dp))
@@ -293,9 +335,52 @@ fun AudioLibraryScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    text = "${itemsInFolder.size}",
+                                    text = if (isPinned) {
+                                        "${itemsInFolder.size} · ${stringResource(R.string.pinned)}"
+                                    } else {
+                                        "${itemsInFolder.size}"
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (isPinned) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                )
+                            }
+                            IconButton(
+                                onClick = { pendingPlaylistTracks = itemsInFolder },
+                            ) {
+                                Icon(
+                                    imageVector = NextIcons.PlaylistAdd,
+                                    contentDescription = stringResource(R.string.add_to_playlist),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    scope.launch {
+                                        preferencesRepository.updateApplicationPreferences { prefs ->
+                                            val updated = if (isPinned) {
+                                                prefs.pinnedAudioFolders - folderName
+                                            } else {
+                                                prefs.pinnedAudioFolders + folderName
+                                            }
+                                            prefs.copy(pinnedAudioFolders = updated)
+                                        }
+                                    }
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = NextIcons.Pin,
+                                    contentDescription = stringResource(
+                                        if (isPinned) R.string.unpin_folder else R.string.pin_folder,
+                                    ),
+                                    tint = if (isPinned) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
                                 )
                             }
                         }
@@ -319,7 +404,7 @@ fun AudioLibraryScreen(
                         shape = RoundedCornerShape(16.dp),
                     ) {
                         Row(
-                            modifier = Modifier.padding(12.dp),
+                            modifier = Modifier.padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(
@@ -351,17 +436,138 @@ fun AudioLibraryScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(6.dp))
                             Text(
                                 text = formatAudioDuration(track.durationMs),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                             )
+                            IconButton(
+                                onClick = { pendingPlaylistTracks = listOf(track) },
+                            ) {
+                                Icon(
+                                    imageVector = NextIcons.PlaylistAdd,
+                                    contentDescription = stringResource(R.string.add_to_playlist),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
             }
         }
+    }
+
+    if (pendingPlaylistTracks.isNotEmpty()) {
+        val addedMessage = stringResource(R.string.added_to_playlist)
+        AlertDialog(
+            onDismissRequest = {
+                pendingPlaylistTracks = emptyList()
+                newPlaylistName = ""
+            },
+            title = { Text(text = stringResource(R.string.add_to_playlist)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = newPlaylistName,
+                            onValueChange = { newPlaylistName = it },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.playlist_name)) },
+                        )
+                        Button(
+                            enabled = newPlaylistName.isNotBlank(),
+                            onClick = {
+                                val name = newPlaylistName.trim()
+                                val items = pendingPlaylistTracks
+                                pendingPlaylistTracks = emptyList()
+                                newPlaylistName = ""
+                                scope.launch {
+                                    val playlistId = playlistRepository.create(name = name)
+                                    playlistRepository.addAudioItems(
+                                        playlistId = playlistId,
+                                        items = items.map { it.uri.toString() to "${it.title} — ${it.artist}" },
+                                    )
+                                    Toast.makeText(context, addedMessage, Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                        ) {
+                            Text(stringResource(R.string.create_playlist))
+                        }
+                    }
+                    if (localPlaylists.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.no_playlists),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 240.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            items(localPlaylists, key = { it.id }) { playlist ->
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable {
+                                            val items = pendingPlaylistTracks
+                                            pendingPlaylistTracks = emptyList()
+                                            newPlaylistName = ""
+                                            scope.launch {
+                                                playlistRepository.addAudioItems(
+                                                    playlistId = playlist.id,
+                                                    items = items.map { it.uri.toString() to "${it.title} — ${it.artist}" },
+                                                )
+                                                Toast.makeText(context, addedMessage, Toast.LENGTH_SHORT).show()
+                                            }
+                                        },
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        Text(
+                                            text = playlist.name,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Text(
+                                            text = "${playlist.itemCount}",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingPlaylistTracks = emptyList()
+                        newPlaylistName = ""
+                    },
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 }
 

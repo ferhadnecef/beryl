@@ -27,6 +27,9 @@ interface PlaylistRepository {
 
     suspend fun addVideos(playlistId: Long, videoUris: List<String>): Int
 
+    suspend fun addAudioItems(playlistId: Long, items: List<Pair<String, String?>>): Int =
+        addVideos(playlistId = playlistId, videoUris = items.map { it.first })
+
     suspend fun removeVideo(playlistId: Long, videoUri: String)
 
     suspend fun replaceOrder(playlistId: Long, orderedUris: List<String>)

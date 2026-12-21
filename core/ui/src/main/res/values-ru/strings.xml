@@ -580,4 +580,8 @@
     <string name="settings_import_invalid">Не удалось прочитать этот файл, или он не содержит поддерживаемых настроек JSON</string>
     <string name="reset_subtitle_position">Сбросить положение субтитров</string>
     <string name="reset_subtitle_position_desc">Во время воспроизведения перетаскивайте субтитры вверх или вниз, чтобы изменить их положение</string>
+    <string name="added_to_playlist">Добавлено в плейлист</string>
+    <string name="pin_folder">Закрепить папку</string>
+    <string name="unpin_folder">Открепить папку</string>
+    <string name="pinned">Закреплено</string>
 </resources>

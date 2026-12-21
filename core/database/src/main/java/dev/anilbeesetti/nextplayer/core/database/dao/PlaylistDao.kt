@@ -172,6 +172,26 @@ interface PlaylistDao {
     }
 
     @Transaction
+    suspend fun addNamedItems(playlistId: Long, entries: List<Pair<String, String?>>): Int {
+        val currentItems = getItems(playlistId = playlistId)
+        val knownUris = currentItems.mapTo(destination = mutableSetOf()) { it.uri }
+        var nextPosition = currentItems.size
+        val newItems = entries.mapNotNull { (uri, title) ->
+            if (knownUris.add(element = uri)) {
+                PlaylistItemEntity(
+                    playlistId = playlistId,
+                    uri = uri,
+                    title = title,
+                    position = nextPosition++,
+                )
+            } else {
+                null
+            }
+        }
+        return insertItems(items = newItems).count { it != -1L }
+    }
+
+    @Transaction
     suspend fun removeItem(playlistId: Long, uri: String) {
         deleteItem(
             playlistId = playlistId,

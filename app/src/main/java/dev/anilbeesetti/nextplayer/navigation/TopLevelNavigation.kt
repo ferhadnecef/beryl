@@ -464,73 +464,165 @@ fun NextNavigationBar(
             .thenIf(condition = !showFabOnly) { pointerInput(key1 = Unit) {} },
         contentAlignment = Alignment.BottomCenter,
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (!showFabOnly) {
-                NavigationView(
-                    destinations = state.destinations,
-                    isSelected = { it.route == state.topLevelRoute },
-                    onDestinationClick = { state.switchTo(it.route) },
-                )
-            } else {
-                Spacer(Modifier.weight(weight = 1f))
-            }
-
-            fabState?.let { fab ->
-                FloatingActionButton(
-                    onClick = fab.onClick,
-                    modifier = Modifier
-                        .size(56.dp)
-                        .testTag(tag = "top_level_fab")
-                        .focusRequester(focusRequester = fabFocusRequester)
-                        .tvFocusRing(shape = CircleShape)
-                        .focusProperties {
-                            if (isTv) {
-                                up =
-                                    fab.upFocusRequester.takeUnless { it == FocusRequester.Default }
-                                        ?: contentFocusRequester
-                            }
-                        },
-                    shape = CircleShape,
-                ) {
-                    AnimatedContent(
-                        targetState = fab,
-                        transitionSpec = {
-                            fadeIn(
-                                animationSpec = tween(
-                                    durationMillis = 250,
-                                    easing = FastOutSlowInEasing,
+        val isGlass = LocalLiquidGlass.current
+        if (!showFabOnly) {
+            Box(
+                modifier = Modifier
+                    .graphicsLayer(
+                        shadowElevation = with(LocalDensity.current) { if (isGlass) 12.dp.toPx() else 6.dp.toPx() },
+                        shape = CircleShape,
+                    )
+                    .clip(shape = CircleShape)
+                    .background(
+                        if (isGlass) Color(0xCC0D1824) else MaterialTheme.colorScheme.surfaceContainer,
+                    )
+                    .thenIf(isGlass) {
+                        border(
+                            BorderStroke(
+                                1.dp,
+                                Brush.verticalGradient(
+                                    listOf(Color(0x5534D399), Color(0x18FFFFFF)),
                                 ),
-                            ) +
-                                scaleIn(
-                                    animationSpec = tween(
-                                        durationMillis = 250,
-                                        easing = FastOutSlowInEasing,
-                                    ),
-                                    initialScale = 0.25f,
-                                ) togetherWith
-                                fadeOut(
+                            ),
+                            CircleShape,
+                        )
+                    }
+                    .padding(4.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    NavigationView(
+                        destinations = state.destinations,
+                        isSelected = { it.route == state.topLevelRoute },
+                        onDestinationClick = { state.switchTo(it.route) },
+                        embedded = true,
+                    )
+
+                    fabState?.let { fab ->
+                        val containerColor = FloatingActionButtonDefaults.containerColor
+                        androidx.compose.material3.Surface(
+                            onClick = fab.onClick,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag(tag = "top_level_fab")
+                                .focusRequester(focusRequester = fabFocusRequester)
+                                .tvFocusRing(shape = CircleShape)
+                                .focusProperties {
+                                    if (isTv) {
+                                        up =
+                                            fab.upFocusRequester.takeUnless { it == FocusRequester.Default }
+                                                ?: contentFocusRequester
+                                    }
+                                },
+                            shape = CircleShape,
+                            color = containerColor,
+                            contentColor = androidx.compose.material3.contentColorFor(containerColor),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                AnimatedContent(
+                                    targetState = fab,
+                                    transitionSpec = {
+                                        fadeIn(
+                                            animationSpec = tween(
+                                                durationMillis = 250,
+                                                easing = FastOutSlowInEasing,
+                                            ),
+                                        ) +
+                                            scaleIn(
+                                                animationSpec = tween(
+                                                    durationMillis = 250,
+                                                    easing = FastOutSlowInEasing,
+                                                ),
+                                                initialScale = 0.25f,
+                                            ) togetherWith
+                                            fadeOut(
+                                                animationSpec = tween(
+                                                    durationMillis = 250,
+                                                    easing = FastOutSlowInEasing,
+                                                ),
+                                            ) +
+                                            scaleOut(
+                                                animationSpec = tween(
+                                                    durationMillis = 250,
+                                                    easing = FastOutSlowInEasing,
+                                                ),
+                                                targetScale = 0.25f,
+                                            )
+                                    },
+                                    label = "fab_icon_swap",
+                                ) { currentFab ->
+                                    Icon(
+                                        imageVector = currentFab.icon,
+                                        contentDescription = null,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Spacer(Modifier.weight(weight = 1f))
+                fabState?.let { fab ->
+                    FloatingActionButton(
+                        onClick = fab.onClick,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .testTag(tag = "top_level_fab")
+                            .focusRequester(focusRequester = fabFocusRequester)
+                            .tvFocusRing(shape = CircleShape)
+                            .focusProperties {
+                                if (isTv) {
+                                    up =
+                                        fab.upFocusRequester.takeUnless { it == FocusRequester.Default }
+                                            ?: contentFocusRequester
+                                }
+                            },
+                        shape = CircleShape,
+                    ) {
+                        AnimatedContent(
+                            targetState = fab,
+                            transitionSpec = {
+                                fadeIn(
                                     animationSpec = tween(
                                         durationMillis = 250,
                                         easing = FastOutSlowInEasing,
                                     ),
                                 ) +
-                                scaleOut(
-                                    animationSpec = tween(
-                                        durationMillis = 250,
-                                        easing = FastOutSlowInEasing,
-                                    ),
-                                    targetScale = 0.25f,
-                                )
-                        },
-                        label = "fab_icon_swap",
-                    ) { fab ->
-                        Icon(
-                            imageVector = fab.icon,
-                            contentDescription = null,
-                        )
+                                    scaleIn(
+                                        animationSpec = tween(
+                                            durationMillis = 250,
+                                            easing = FastOutSlowInEasing,
+                                        ),
+                                        initialScale = 0.25f,
+                                    ) togetherWith
+                                    fadeOut(
+                                        animationSpec = tween(
+                                            durationMillis = 250,
+                                            easing = FastOutSlowInEasing,
+                                        ),
+                                    ) +
+                                    scaleOut(
+                                        animationSpec = tween(
+                                            durationMillis = 250,
+                                            easing = FastOutSlowInEasing,
+                                        ),
+                                        targetScale = 0.25f,
+                                    )
+                            },
+                            label = "fab_icon_swap",
+                        ) { currentFab ->
+                            Icon(
+                                imageVector = currentFab.icon,
+                                contentDescription = null,
+                            )
+                        }
                     }
                 }
             }
@@ -544,33 +636,38 @@ fun NavigationView(
     destinations: List<TopLevelDestination>,
     isSelected: (TopLevelDestination) -> Boolean,
     onDestinationClick: (TopLevelDestination) -> Unit,
+    embedded: Boolean = false,
 ) {
     val animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Rect>()
     val boundsTransform = remember { BoundsTransform { _, _ -> animationSpec } }
 
     val isGlass = LocalLiquidGlass.current
     Box(
-        modifier = modifier
-            .graphicsLayer(
-                shadowElevation = with(LocalDensity.current) { if (isGlass) 12.dp.toPx() else 6.dp.toPx() },
-                shape = CircleShape,
-            )
-            .clip(shape = CircleShape)
-            .background(
-                if (isGlass) Color(0xCC0D1824) else MaterialTheme.colorScheme.surfaceContainer,
-            )
-            .thenIf(isGlass) {
-                border(
-                    BorderStroke(
-                        1.dp,
-                        Brush.verticalGradient(
-                            listOf(Color(0x5534D399), Color(0x18FFFFFF)),
-                        ),
-                    ),
-                    CircleShape,
+        modifier = if (embedded) {
+            modifier
+        } else {
+            modifier
+                .graphicsLayer(
+                    shadowElevation = with(LocalDensity.current) { if (isGlass) 12.dp.toPx() else 6.dp.toPx() },
+                    shape = CircleShape,
                 )
-            }
-            .padding(4.dp),
+                .clip(shape = CircleShape)
+                .background(
+                    if (isGlass) Color(0xCC0D1824) else MaterialTheme.colorScheme.surfaceContainer,
+                )
+                .thenIf(isGlass) {
+                    border(
+                        BorderStroke(
+                            1.dp,
+                            Brush.verticalGradient(
+                                listOf(Color(0x5534D399), Color(0x18FFFFFF)),
+                            ),
+                        ),
+                        CircleShape,
+                    )
+                }
+                .padding(4.dp)
+        },
     ) {
         LookaheadScope {
             val pill = remember {

@@ -12,6 +12,7 @@ data class ApplicationPreferences(
     val useDynamicColors: Boolean = false,
     val tabOrder: List<String> = DEFAULT_TAB_ORDER,
     val hiddenTabs: Set<String> = DEFAULT_HIDDEN_TABS,
+    val pinnedAudioFolders: Set<String> = emptySet(),
     val markLastPlayedMedia: Boolean = true,
     val isHistoryPaused: Boolean = false,
     val includeNetworkWatchHistory: Boolean = true,

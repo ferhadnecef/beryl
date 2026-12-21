@@ -24,7 +24,8 @@ class ObservePlaylistUseCase(
             val videosByUri = videos.associateBy { video -> video.uriString }
             val resolvedItems = record.items.mapNotNull { item ->
                 val video = videosByUri[item.uri]
-                if (record.type == PlaylistType.LOCAL && video == null) return@mapNotNull null
+                val isAudioUri = item.uri.contains("/audio/")
+                if (record.type == PlaylistType.LOCAL && video == null && !isAudioUri) return@mapNotNull null
                 PlaylistItem(
                     id = item.id,
                     position = item.position,

@@ -623,7 +623,11 @@ private fun PlaylistVideoRow(
                         .background(MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)),
                 ) {
                     Icon(
-                        imageVector = NextIcons.Video,
+                        imageVector = if (item.video == null && item.uri.contains("/audio/")) {
+                            NextIcons.Audio
+                        } else {
+                            NextIcons.Video
+                        },
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.surfaceColorAtElevation(100.dp),
                         modifier = Modifier
