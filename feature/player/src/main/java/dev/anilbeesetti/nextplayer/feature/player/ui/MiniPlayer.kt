@@ -1,4 +1,4 @@
-package dev.anilbeesetti.nextplayer.navigation
+package dev.anilbeesetti.nextplayer.feature.player.ui
 
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -16,16 +16,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -219,11 +215,12 @@ fun MiniPlayer(
                     modifier = Modifier.size(36.dp),
                 ) {
                     Icon(
-                        imageVector = if (isPlaying) Icons.Rounded.Pause else NextIcons.Play,
-                        contentDescription = stringResource(
-                            if (isPlaying) coreUiR.string.play_pause else coreUiR.string.play_pause,
+                        painter = painterResource(
+                            if (isPlaying) coreUiR.drawable.ic_pause else coreUiR.drawable.ic_play,
                         ),
+                        contentDescription = stringResource(coreUiR.string.play_pause),
                         tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp),
                     )
                 }
 
@@ -233,8 +230,9 @@ fun MiniPlayer(
                         modifier = Modifier.size(36.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.SkipNext,
+                            painter = painterResource(coreUiR.drawable.ic_skip_next),
                             contentDescription = null,
+                            modifier = Modifier.size(22.dp),
                         )
                     }
                 }
