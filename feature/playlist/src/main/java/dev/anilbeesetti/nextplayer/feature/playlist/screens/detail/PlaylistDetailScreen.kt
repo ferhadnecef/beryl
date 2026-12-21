@@ -609,27 +609,39 @@ private fun PlaylistVideoRow(
         leadingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 reorderHandle?.invoke()
+                val isAudioItem = item.video == null && item.uri.contains("/audio/")
                 Box(
-                    modifier = Modifier
-                        .width(
-                            width = min(
-                                100.dp,
-                                b =
-                                    LocalConfiguration.current.screenWidthDp.dp * 0.30f,
-                            ),
-                        )
-                        .aspectRatio(ratio = 16f / 10f)
-                        .clip(MaterialTheme.shapes.small)
-                        .background(MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)),
+                    modifier = if (isAudioItem) {
+                        Modifier
+                            .size(48.dp)
+                            .clip(MaterialTheme.shapes.small)
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                    } else {
+                        Modifier
+                            .width(
+                                width = min(
+                                    100.dp,
+                                    b =
+                                        LocalConfiguration.current.screenWidthDp.dp * 0.30f,
+                                ),
+                            )
+                            .aspectRatio(ratio = 16f / 10f)
+                            .clip(MaterialTheme.shapes.small)
+                            .background(MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp))
+                    },
                 ) {
                     Icon(
-                        imageVector = if (item.video == null && item.uri.contains("/audio/")) {
+                        imageVector = if (isAudioItem) {
                             NextIcons.Audio
                         } else {
                             NextIcons.Video
                         },
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.surfaceColorAtElevation(100.dp),
+                        tint = if (isAudioItem) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceColorAtElevation(100.dp)
+                        },
                         modifier = Modifier
                             .align(Alignment.Center)
                             .fillMaxSize(fraction = 0.5f),
@@ -659,13 +671,20 @@ private fun PlaylistVideoRow(
             )
         },
         supportingContent = {
-            Text(
-                text = item.supportingText,
-                maxLines = 1,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                overflow = TextOverflow.Ellipsis,
-            )
+            val subtitle = if (item.video == null && item.uri.startsWith("content://")) {
+                ""
+            } else {
+                item.supportingText
+            }
+            if (subtitle.isNotEmpty()) {
+                Text(
+                    text = subtitle,
+                    maxLines = 1,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         },
         trailingContent = {
             Row(
