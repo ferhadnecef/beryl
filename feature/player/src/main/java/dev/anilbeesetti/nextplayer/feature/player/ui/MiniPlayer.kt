@@ -5,11 +5,13 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
@@ -371,14 +373,25 @@ fun MiniPlayerFullOverlay(
         }
     }
 
-    val motionSpec = spring<androidx.compose.ui.unit.IntOffset>(
-        dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessMediumLow,
-    )
+    val enterEasing = remember { CubicBezierEasing(0.22f, 1f, 0.36f, 1f) }
     AnimatedVisibility(
         visible = visible && isActive && controller != null,
-        enter = slideInVertically(animationSpec = motionSpec) { it } + fadeIn(tween(260)),
-        exit = slideOutVertically(animationSpec = motionSpec) { it } + fadeOut(tween(220)),
+        enter = slideInVertically(
+            animationSpec = tween(durationMillis = 380, easing = enterEasing),
+        ) { it / 4 } +
+            scaleIn(
+                animationSpec = tween(durationMillis = 380, easing = enterEasing),
+                initialScale = 0.94f,
+            ) +
+            fadeIn(animationSpec = tween(durationMillis = 280)),
+        exit = slideOutVertically(
+            animationSpec = tween(durationMillis = 280, easing = FastOutLinearInEasing),
+        ) { it / 4 } +
+            scaleOut(
+                animationSpec = tween(durationMillis = 280, easing = FastOutLinearInEasing),
+                targetScale = 0.94f,
+            ) +
+            fadeOut(animationSpec = tween(durationMillis = 220)),
     ) {
         controller?.let {
             NowPlayingAudioSheet(
