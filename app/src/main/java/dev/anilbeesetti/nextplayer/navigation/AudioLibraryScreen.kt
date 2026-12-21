@@ -9,12 +9,20 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -27,11 +35,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.ui.graphics.Color
+import dev.anilbeesetti.nextplayer.core.ui.components.LocalTopLevelBottomBarVisibleSetter
+import dev.anilbeesetti.nextplayer.core.ui.theme.LocalLiquidGlass
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
@@ -116,6 +129,7 @@ fun EntryProviderScope<NavKey>.audioNavGraph(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AudioLibraryScreen(
     onPlayTracks: (List<AudioTrackItem>, Int) -> Unit,
@@ -155,6 +169,24 @@ fun AudioLibraryScreen(
     var query by remember { mutableStateOf("") }
     var groupByFolder by remember { mutableStateOf(false) }
     var selectedFolder by remember { mutableStateOf<String?>(null) }
+    var selectedFolderNames by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var selectedTrackUris by remember { mutableStateOf<Set<String>>(emptySet()) }
+
+    val isFolderMode = groupByFolder && selectedFolder == null && query.isBlank()
+    val isSelectionMode = selectedFolderNames.isNotEmpty() || selectedTrackUris.isNotEmpty()
+    val setBottomBarVisible = LocalTopLevelBottomBarVisibleSetter.current
+
+    androidx.compose.runtime.DisposableEffect(isSelectionMode) {
+        setBottomBarVisible?.invoke(!isSelectionMode)
+        onDispose {
+            setBottomBarVisible?.invoke(true)
+        }
+    }
+
+    BackHandler(enabled = isSelectionMode) {
+        selectedFolderNames = emptySet()
+        selectedTrackUris = emptySet()
+    }
 
     LaunchedEffect(hasPerm) {
         if (!hasPerm) return@LaunchedEffect
@@ -163,6 +195,27 @@ fun AudioLibraryScreen(
         loading = false
     }
 
+    val filtered = remember(tracks, query, selectedFolder) {
+        tracks.filter { item ->
+            val matchFolder = selectedFolder == null || item.folder == selectedFolder
+            val q = query.trim()
+            val matchQ = q.isEmpty() ||
+                item.title.contains(q, ignoreCase = true) ||
+                item.artist.contains(q, ignoreCase = true) ||
+                item.folder.contains(q, ignoreCase = true)
+            matchFolder && matchQ
+        }
+    }
+    val pinnedFolders = appPrefs.pinnedAudioFolders
+    val folders = remember(tracks, pinnedFolders) {
+        tracks.groupBy { it.folder }.entries.sortedWith(
+            compareByDescending<Map.Entry<String, List<AudioTrackItem>>> {
+                it.key in pinnedFolders
+            }.thenBy { it.key.lowercase() },
+        )
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -176,24 +229,79 @@ fun AudioLibraryScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(
-                text = stringResource(R.string.audio),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            if (tracks.isNotEmpty()) {
-                IconButton(
+            if (isSelectionMode) {
+                val totalCount = if (isFolderMode) folders.size else filtered.size
+                val selectedCount = if (isFolderMode) selectedFolderNames.size else selectedTrackUris.size
+                Surface(
                     onClick = {
-                        val shuffled = tracks.shuffled()
-                        onPlayTracks(shuffled, 0)
+                        selectedFolderNames = emptySet()
+                        selectedTrackUris = emptySet()
+                    },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = NextIcons.Close,
+                            contentDescription = stringResource(R.string.cancel),
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.m_n_selected, selectedCount, totalCount),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+                FilledTonalIconButton(
+                    onClick = {
+                        if (isFolderMode) {
+                            selectedFolderNames = if (selectedFolderNames.size == folders.size) {
+                                emptySet()
+                            } else {
+                                folders.map { it.key }.toSet()
+                            }
+                        } else {
+                            selectedTrackUris = if (selectedTrackUris.size == filtered.size) {
+                                emptySet()
+                            } else {
+                                filtered.map { it.uri.toString() }.toSet()
+                            }
+                        }
                     },
                 ) {
                     Icon(
-                        imageVector = NextIcons.Play,
+                        imageVector = if (selectedCount != totalCount) {
+                            NextIcons.SelectAll
+                        } else {
+                            NextIcons.DeselectAll
+                        },
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
                     )
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.audio),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                if (tracks.isNotEmpty()) {
+                    IconButton(
+                        onClick = {
+                            val shuffled = tracks.shuffled()
+                            onPlayTracks(shuffled, 0)
+                        },
+                    ) {
+                        Icon(
+                            imageVector = NextIcons.Play,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
             }
         }
@@ -248,18 +356,27 @@ fun AudioLibraryScreen(
                 onClick = {
                     groupByFolder = false
                     selectedFolder = null
+                    selectedFolderNames = emptySet()
+                    selectedTrackUris = emptySet()
                 },
                 label = { Text(stringResource(R.string.all_tracks)) },
             )
             FilterChip(
                 selected = groupByFolder,
-                onClick = { groupByFolder = true },
+                onClick = {
+                    groupByFolder = true
+                    selectedFolderNames = emptySet()
+                    selectedTrackUris = emptySet()
+                },
                 label = { Text(stringResource(R.string.folders)) },
             )
             if (selectedFolder != null) {
                 FilterChip(
                     selected = true,
-                    onClick = { selectedFolder = null },
+                    onClick = {
+                        selectedFolder = null
+                        selectedTrackUris = emptySet()
+                    },
                     label = { Text(selectedFolder!!) },
                 )
             }
@@ -272,27 +389,7 @@ fun AudioLibraryScreen(
             return@Column
         }
 
-        val filtered = remember(tracks, query, selectedFolder) {
-            tracks.filter { item ->
-                val matchFolder = selectedFolder == null || item.folder == selectedFolder
-                val q = query.trim()
-                val matchQ = q.isEmpty() ||
-                    item.title.contains(q, ignoreCase = true) ||
-                    item.artist.contains(q, ignoreCase = true) ||
-                    item.folder.contains(q, ignoreCase = true)
-                matchFolder && matchQ
-            }
-        }
-
-        if (groupByFolder && selectedFolder == null && query.isBlank()) {
-            val pinnedFolders = appPrefs.pinnedAudioFolders
-            val folders = remember(tracks, pinnedFolders) {
-                tracks.groupBy { it.folder }.entries.sortedWith(
-                    compareByDescending<Map.Entry<String, List<AudioTrackItem>>> {
-                        it.key in pinnedFolders
-                    }.thenBy { it.key.lowercase() },
-                )
-            }
+        if (isFolderMode) {
             val density = LocalDensity.current
             val pinRevealPx = with(density) { 64.dp.toPx() }
             val pinThresholdPx = with(density) { 32.dp.toPx() }
@@ -393,14 +490,29 @@ fun AudioLibraryScreen(
                                     },
                                 )
                                 .clip(RoundedCornerShape(16.dp))
-                                .clickable {
-                                    if (offsetX.value != 0f) {
-                                        scope.launch { offsetX.animateTo(0f, tween(180)) }
-                                    } else {
-                                        selectedFolder = folderName
-                                    }
-                                },
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                .combinedClickable(
+                                    onClick = {
+                                        if (offsetX.value != 0f) {
+                                            scope.launch { offsetX.animateTo(0f, tween(180)) }
+                                        } else if (isSelectionMode) {
+                                            selectedFolderNames = if (folderName in selectedFolderNames) {
+                                                selectedFolderNames - folderName
+                                            } else {
+                                                selectedFolderNames + folderName
+                                            }
+                                        } else {
+                                            selectedFolder = folderName
+                                        }
+                                    },
+                                    onLongClick = {
+                                        selectedFolderNames = selectedFolderNames + folderName
+                                    },
+                                ),
+                            color = if (folderName in selectedFolderNames) {
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHigh
+                            },
                             shape = RoundedCornerShape(16.dp),
                         ) {
                             Row(
@@ -513,8 +625,28 @@ fun AudioLibraryScreen(
                                     },
                                 )
                                 .clip(RoundedCornerShape(16.dp))
-                                .clickable { onPlayTracks(filtered, idx) },
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                .combinedClickable(
+                                    onClick = {
+                                        val key = track.uri.toString()
+                                        if (isSelectionMode) {
+                                            selectedTrackUris = if (key in selectedTrackUris) {
+                                                selectedTrackUris - key
+                                            } else {
+                                                selectedTrackUris + key
+                                            }
+                                        } else {
+                                            onPlayTracks(filtered, idx)
+                                        }
+                                    },
+                                    onLongClick = {
+                                        selectedTrackUris = selectedTrackUris + track.uri.toString()
+                                    },
+                                ),
+                            color = if (track.uri.toString() in selectedTrackUris) {
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHigh
+                            },
                             shape = RoundedCornerShape(16.dp),
                         ) {
                             Row(
@@ -562,6 +694,127 @@ fun AudioLibraryScreen(
                 }
             }
         }
+    }
+
+    val isGlass = LocalLiquidGlass.current
+    AnimatedVisibility(
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        visible = isSelectionMode,
+        enter = fadeIn() + slideInVertically { it },
+        exit = fadeOut() + slideOutVertically { it },
+    ) {
+        val selectedTracks = remember(tracks, selectedFolderNames, selectedTrackUris, isFolderMode) {
+            if (isFolderMode) {
+                tracks.filter { it.folder in selectedFolderNames }
+            } else {
+                tracks.filter { it.uri.toString() in selectedTrackUris }
+            }
+        }
+        Row(
+            modifier = Modifier
+                .clip(shape = CircleShape)
+                .background(
+                    if (isGlass) Color(0xB80E161E) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                )
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            IconButton(
+                onClick = {
+                    if (selectedTracks.isNotEmpty()) {
+                        onPlayTracks(selectedTracks, 0)
+                    }
+                    selectedFolderNames = emptySet()
+                    selectedTrackUris = emptySet()
+                },
+                modifier = Modifier.size(40.dp),
+            ) {
+                Icon(
+                    imageVector = NextIcons.Play,
+                    contentDescription = stringResource(R.string.play),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            IconButton(
+                onClick = {
+                    if (selectedTracks.isNotEmpty()) {
+                        pendingPlaylistTracks = selectedTracks
+                    }
+                    selectedFolderNames = emptySet()
+                    selectedTrackUris = emptySet()
+                },
+                modifier = Modifier.size(40.dp),
+            ) {
+                Icon(
+                    imageVector = NextIcons.PlaylistAdd,
+                    contentDescription = stringResource(R.string.add_to_playlist),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            if (isFolderMode && selectedFolderNames.isNotEmpty()) {
+                IconButton(
+                    onClick = {
+                        val targetFolders = selectedFolderNames
+                        scope.launch {
+                            preferencesRepository.updateApplicationPreferences { prefs ->
+                                val allPinned = targetFolders.all { it in prefs.pinnedAudioFolders }
+                                val updated = if (allPinned) {
+                                    prefs.pinnedAudioFolders - targetFolders
+                                } else {
+                                    prefs.pinnedAudioFolders + targetFolders
+                                }
+                                prefs.copy(pinnedAudioFolders = updated)
+                            }
+                        }
+                        selectedFolderNames = emptySet()
+                    },
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Icon(
+                        imageVector = NextIcons.Pin,
+                        contentDescription = stringResource(R.string.pin_folder),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            IconButton(
+                onClick = {
+                    if (selectedTracks.isNotEmpty()) {
+                        val shareIntent = if (selectedTracks.size == 1) {
+                            Intent(Intent.ACTION_SEND).apply {
+                                type = "audio/*"
+                                putExtra(Intent.EXTRA_STREAM, selectedTracks.first().uri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                        } else {
+                            Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                                type = "audio/*"
+                                putParcelableArrayListExtra(
+                                    Intent.EXTRA_STREAM,
+                                    ArrayList(selectedTracks.map { it.uri }),
+                                )
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                        }
+                        context.startActivity(Intent.createChooser(shareIntent, null))
+                    }
+                    selectedFolderNames = emptySet()
+                    selectedTrackUris = emptySet()
+                },
+                modifier = Modifier.size(40.dp),
+            ) {
+                Icon(
+                    imageVector = NextIcons.Share,
+                    contentDescription = stringResource(R.string.share),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
     }
 
     if (pendingPlaylistTracks.isNotEmpty()) {

@@ -905,7 +905,7 @@ private fun CapsuleActionIcon(
     IconButton(
         onClick = onClick,
         modifier = modifier
-            .size(44.dp)
+            .size(40.dp)
             .tvFocusRing(
                 isTv = isTv,
                 shape = CircleShape,
@@ -914,7 +914,7 @@ private fun CapsuleActionIcon(
         Icon(
             imageVector = imageVector,
             contentDescription = contentDescription,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(20.dp),
             tint = tint,
         )
     }
@@ -968,9 +968,9 @@ private fun SelectionActionsSheet(
                         focusRestorer(fallback = firstActionFocusRequester).focusGroup()
                             .focusProperties { up = contentFocusRequester }
                     }
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(1.dp),
             ) {
                 CapsuleActionIcon(
                     modifier = Modifier.thenIf(condition = isTv) {
