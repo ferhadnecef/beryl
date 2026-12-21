@@ -25,7 +25,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.model.playbackDynamicRangeLabel
@@ -53,7 +52,6 @@ import kotlin.time.Duration.Companion.seconds
 
 val LocalControlsVisibilityState = compositionLocalOf<ControlsVisibilityState?> { null }
 val LocalUseMaterialYouControls = compositionLocalOf { false }
-val LocalSeekbarStyle = compositionLocalOf { SeekbarStyle.STANDARD }
 
 @OptIn(UnstableApi::class)
 @Composable

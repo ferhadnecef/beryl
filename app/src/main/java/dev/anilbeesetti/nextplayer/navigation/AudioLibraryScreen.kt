@@ -557,12 +557,6 @@ fun AudioLibraryScreen(
         }
 
         if (isFolderMode) {
-            val density = LocalDensity.current
-            val pinRevealPx = with(density) { 64.dp.toPx() }
-            val pinThresholdPx = with(density) { 32.dp.toPx() }
-            val playlistTriggerPx = with(density) { 52.dp.toPx() }
-            val maxLeftPx = with(density) { 88.dp.toPx() }
-
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 160.dp),
@@ -570,99 +564,35 @@ fun AudioLibraryScreen(
             ) {
                 items(folders, key = { it.key }) { (folderName, itemsInFolder) ->
                     val isPinned = folderName in pinnedFolders
-                    val offsetX = remember(folderName) { Animatable(0f) }
 
-                    Box(
+                    Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp)),
-                    ) {
-                        if (offsetX.value > 2f) {
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .padding(start = 8.dp),
-                                contentAlignment = Alignment.CenterStart,
-                            ) {
-                                IconButton(
-                                    onClick = {
-                                        scope.launch {
-                                            preferencesRepository.updateApplicationPreferences { prefs ->
-                                                val updated = if (isPinned) {
-                                                    prefs.pinnedAudioFolders - folderName
-                                                } else {
-                                                    prefs.pinnedAudioFolders + folderName
-                                                }
-                                                prefs.copy(pinnedAudioFolders = updated)
-                                            }
-                                            offsetX.animateTo(0f, tween(200))
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primaryContainer),
-                                ) {
-                                    Icon(
-                                        imageVector = NextIcons.Pin,
-                                        contentDescription = stringResource(
-                                            if (isPinned) R.string.unpin_folder else R.string.pin_folder,
-                                        ),
-                                        tint = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-                            }
-                        }
-
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .offset { IntOffset(offsetX.value.roundToInt(), 0) }
-                                .draggable(
-                                    orientation = Orientation.Horizontal,
-                                    state = rememberDraggableState { delta ->
-                                        scope.launch {
-                                            val next = (offsetX.value + delta).coerceIn(0f, pinRevealPx)
-                                            offsetX.snapTo(next)
-                                        }
-                                    },
-                                    onDragStopped = {
-                                        scope.launch {
-                                            if (offsetX.value >= pinThresholdPx) {
-                                                offsetX.animateTo(pinRevealPx, tween(180))
-                                            } else {
-                                                offsetX.animateTo(0f, tween(180))
-                                            }
-                                        }
-                                    },
-                                )
-                                .clip(RoundedCornerShape(16.dp))
-                                .combinedClickable(
-                                    onClick = {
-                                        if (offsetX.value != 0f) {
-                                            scope.launch { offsetX.animateTo(0f, tween(180)) }
-                                        } else if (isSelectionMode) {
-                                            selectedFolderNames = if (folderName in selectedFolderNames) {
-                                                selectedFolderNames - folderName
-                                            } else {
-                                                selectedFolderNames + folderName
-                                            }
+                            .clip(RoundedCornerShape(16.dp))
+                            .combinedClickable(
+                                onClick = {
+                                    if (isSelectionMode) {
+                                        selectedFolderNames = if (folderName in selectedFolderNames) {
+                                            selectedFolderNames - folderName
                                         } else {
-                                            selectedFolder = folderName
+                                            selectedFolderNames + folderName
                                         }
-                                    },
-                                    onLongClick = {
-                                        selectedFolderNames = selectedFolderNames + folderName
-                                    },
-                                ),
-                            color = if (folderName in selectedFolderNames) {
-                                MaterialTheme.colorScheme.secondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerLow
-                            },
-                            shape = RoundedCornerShape(16.dp),
-                        ) {
-                            Row(
+                                    } else {
+                                        selectedFolder = folderName
+                                    }
+                                },
+                                onLongClick = {
+                                    selectedFolderNames = selectedFolderNames + folderName
+                                },
+                            ),
+                        color = if (folderName in selectedFolderNames) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                    ) {
+                        Row(
                                 modifier = Modifier.padding(14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -713,7 +643,6 @@ fun AudioLibraryScreen(
                                 }
                             }
                         }
-                    }
                 }
             }
         } else {

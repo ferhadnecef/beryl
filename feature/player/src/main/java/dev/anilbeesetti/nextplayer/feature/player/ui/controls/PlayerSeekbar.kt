@@ -1,13 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
 import androidx.annotation.OptIn
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,9 +36,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -53,12 +45,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.extractor.metadata.Chapter
-import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
-import dev.anilbeesetti.nextplayer.feature.player.LocalSeekbarStyle
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import dev.anilbeesetti.nextplayer.feature.player.state.currentChapterIndex
-import kotlin.math.PI
-import kotlin.math.sin
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -96,8 +84,7 @@ internal fun PlayerSeekbar(
         }
     }
     val useMaterialYouControls = LocalUseMaterialYouControls.current
-    val seekbarStyle = LocalSeekbarStyle.current
-    DisposableEffect(key1 = useMaterialYouControls, key2 = seekbarStyle) {
+    DisposableEffect(key1 = useMaterialYouControls) {
         // Controls can disappear or change style before a pointer/key release reaches the slider.
         onDispose { onValueChangeFinished() }
     }
@@ -109,18 +96,7 @@ internal fun PlayerSeekbar(
             isFocused = it.isFocused
         }
     CompositionLocalProvider(value = LocalLayoutDirection provides LayoutDirection.Ltr) {
-        if (seekbarStyle != SeekbarStyle.STANDARD) {
-            CustomStyledSlider(
-                modifier = focusModifier,
-                style = seekbarStyle,
-                isFocused = isFocused,
-                chapters = chapters,
-                value = position,
-                valueRange = 0f..(duration.takeIf { it > 0 } ?: 0f),
-                onValueChange = onValueChange,
-                onValueChangeFinished = onValueChangeFinished,
-            )
-        } else if (useMaterialYouControls) {
+        if (useMaterialYouControls) {
             MaterialYouSlider(
                 modifier = focusModifier,
                 isFocused = isFocused,
@@ -386,163 +362,6 @@ private fun SimpleSlider(
                             .height(4.dp)
                             .background(MaterialTheme.colorScheme.primary),
                     )
-                }
-            }
-        },
-    )
-}
-
-@OptIn(UnstableApi::class)
-@kotlin.OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CustomStyledSlider(
-    modifier: Modifier = Modifier,
-    style: SeekbarStyle,
-    value: Float,
-    valueRange: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit,
-    onValueChangeFinished: () -> Unit,
-    isFocused: Boolean = false,
-    chapters: List<Chapter> = emptyList(),
-) {
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val fraction = if (valueRange.endInclusive > 0f) {
-        (value / valueRange.endInclusive).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
-    val wavePhase = if (style == SeekbarStyle.WAVY) {
-        val transition = rememberInfiniteTransition(label = "wavePhase")
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = (2f * PI).toFloat(),
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1200, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-            label = "wave",
-        ).value
-    } else {
-        0f
-    }
-    val thumbSize by animateDpAsState(
-        targetValue = when {
-            isFocused -> 22.dp
-            style == SeekbarStyle.SLIM -> 12.dp
-            style == SeekbarStyle.THICK -> 22.dp
-            else -> 16.dp
-        },
-        label = "customThumbSize",
-    )
-
-    Slider(
-        value = value,
-        valueRange = valueRange,
-        onValueChange = onValueChange,
-        onValueChangeFinished = onValueChangeFinished,
-        modifier = modifier.height(28.dp),
-        thumb = {
-            when (style) {
-                SeekbarStyle.THICK -> Box(
-                    modifier = Modifier
-                        .width(5.dp)
-                        .height(thumbSize)
-                        .shadow(4.dp, CircleShape)
-                        .background(Color.White, CircleShape),
-                )
-                SeekbarStyle.LIQUID -> Box(
-                    modifier = Modifier
-                        .size(18.dp)
-                        .shadow(4.dp, CircleShape)
-                        .background(primaryColor, CircleShape)
-                        .border(2.dp, Color.White.copy(alpha = 0.9f), CircleShape),
-                )
-                else -> Box(
-                    modifier = Modifier
-                        .size(thumbSize)
-                        .shadow(4.dp, CircleShape)
-                        .background(if (style == SeekbarStyle.WAVY) primaryColor else Color.White, CircleShape)
-                        .border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape),
-                )
-            }
-        },
-        track = {
-            val trackHeightDp = when (style) {
-                SeekbarStyle.THICK -> 12.dp
-                SeekbarStyle.SLIM -> 3.dp
-                SeekbarStyle.LIQUID -> 10.dp
-                SeekbarStyle.WAVY -> 4.dp
-                SeekbarStyle.STANDARD -> 4.dp
-            }
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(24.dp)
-                    .chapterGaps(chapters = chapters, duration = valueRange.endInclusive),
-            ) {
-                val centerY = size.height / 2f
-                val h = trackHeightDp.toPx()
-                val activeW = size.width * fraction
-                val inactiveColor = when (style) {
-                    SeekbarStyle.LIQUID -> Color.White.copy(alpha = 0.22f)
-                    else -> Color.White.copy(alpha = 0.35f)
-                }
-
-                if (style == SeekbarStyle.WAVY) {
-                    // Inactive straight line
-                    drawLine(
-                        color = inactiveColor,
-                        start = Offset(activeW, centerY),
-                        end = Offset(size.width, centerY),
-                        strokeWidth = h,
-                        cap = StrokeCap.Round,
-                    )
-                    // Active wavy path
-                    if (activeW > 1f) {
-                        val amp = 3.5.dp.toPx()
-                        val wavelength = 22.dp.toPx()
-                        val path = Path().apply {
-                            moveTo(0f, centerY)
-                            var x = 0f
-                            val step = 3.dp.toPx()
-                            while (x <= activeW) {
-                                val y = centerY + sin((x / wavelength) * (2f * PI).toFloat() + wavePhase) * amp
-                                lineTo(x, y)
-                                x += step
-                            }
-                            lineTo(activeW, centerY + sin((activeW / wavelength) * (2f * PI).toFloat() + wavePhase) * amp)
-                        }
-                        drawPath(
-                            path = path,
-                            color = primaryColor,
-                            style = Stroke(width = h, cap = StrokeCap.Round),
-                        )
-                    }
-                } else {
-                    val corner = CornerRadius(h / 2f, h / 2f)
-                    drawRoundRect(
-                        color = inactiveColor,
-                        topLeft = Offset(0f, centerY - h / 2f),
-                        size = Size(size.width, h),
-                        cornerRadius = corner,
-                    )
-                    if (activeW > 1f) {
-                        drawRoundRect(
-                            color = primaryColor,
-                            topLeft = Offset(0f, centerY - h / 2f),
-                            size = Size(activeW, h),
-                            cornerRadius = corner,
-                        )
-                    }
-                    if (style == SeekbarStyle.LIQUID) {
-                        drawRoundRect(
-                            color = Color.White.copy(alpha = 0.28f),
-                            topLeft = Offset(0f, centerY - h / 2f),
-                            size = Size(size.width, h),
-                            cornerRadius = corner,
-                            style = Stroke(width = 1.dp.toPx()),
-                        )
-                    }
                 }
             }
         },

@@ -624,12 +624,6 @@
     <string name="nav_playlists">Lists</string>
     <string name="audio_sort_by">Sort by</string>
     <string name="audio_swap_tabs">Swap All tracks &amp; Folders</string>
-    <string name="seekbar_style">Seekbar style</string>
-    <string name="seekbar_style_standard">Standard</string>
-    <string name="seekbar_style_thick">Thick</string>
-    <string name="seekbar_style_slim">Slim</string>
-    <string name="seekbar_style_wavy">Wavy</string>
-    <string name="seekbar_style_liquid">Liquid</string>
     <plurals name="playlist_item_count">
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>

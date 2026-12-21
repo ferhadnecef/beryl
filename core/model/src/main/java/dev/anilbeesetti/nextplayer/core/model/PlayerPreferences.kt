@@ -42,7 +42,6 @@ data class PlayerPreferences(
     val controlButtonsPosition: ControlButtonsPosition = ControlButtonsPosition.LEFT,
     val hidePlayerButtonsBackground: Boolean = false,
     val useMaterialYouControls: Boolean = false,
-    val seekbarStyle: SeekbarStyle = SeekbarStyle.STANDARD,
     val showRemainingTime: Boolean = false,
 
     // Audio Preferences

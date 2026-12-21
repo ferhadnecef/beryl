@@ -587,12 +587,6 @@
     <string name="nav_playlists">Списки</string>
     <string name="audio_sort_by">Сортировка</string>
     <string name="audio_swap_tabs">Поменять «Все треки» и «Папки»</string>
-    <string name="seekbar_style">Стиль полосы перемотки</string>
-    <string name="seekbar_style_standard">Стандартная</string>
-    <string name="seekbar_style_thick">Толстая</string>
-    <string name="seekbar_style_slim">Тонкая</string>
-    <string name="seekbar_style_wavy">Волнистая</string>
-    <string name="seekbar_style_liquid">Жидкое стекло</string>
     <plurals name="playlist_item_count">
         <item quantity="one">%1$d элемент</item>
         <item quantity="few">%1$d элемента</item>
