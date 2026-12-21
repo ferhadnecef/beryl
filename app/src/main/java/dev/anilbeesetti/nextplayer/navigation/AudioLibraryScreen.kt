@@ -909,7 +909,7 @@ fun AudioLibraryScreen(
                 pendingPlaylistTracks = emptyList()
                 newPlaylistName = ""
             },
-            containerColor = if (isGlass) Color(0xEB0E1814) else MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = if (LocalLiquidGlass.current) Color(0xEB0E1814) else MaterialTheme.colorScheme.surfaceContainerHigh,
             title = {
                 Text(
                     text = stringResource(R.string.add_to_playlist),
