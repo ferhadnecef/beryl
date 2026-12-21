@@ -1,20 +1,23 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.indication
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -41,49 +44,37 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun DoubleTapIndicator(modifier: Modifier = Modifier, tapGestureState: TapGestureState) {
-    if (tapGestureState.seekMillis == 0L) return
+    val seekMillis = tapGestureState.seekMillis
     Box(
         modifier = modifier.fillMaxSize(),
-        contentAlignment = if (tapGestureState.seekMillis > 0) {
+        contentAlignment = if (seekMillis >= 0) {
             Alignment.CenterEnd
         } else {
             Alignment.CenterStart
         },
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .fillMaxWidth(
-                    fraction = when (tapGestureState.doubleTapGesture) {
-                        DoubleTapGesture.PLAY_PAUSE -> 0f
-                        DoubleTapGesture.FAST_FORWARD_AND_REWIND -> 0.5f
-                        DoubleTapGesture.BOTH -> 0.35f
-                        DoubleTapGesture.NONE -> 0f
-                    },
-                )
-                .clip(
-                    shape = if (tapGestureState.seekMillis > 0) {
-                        RightSideOvalShape()
-                    } else {
-                        LeftSideOvalShape()
-                    },
-                )
-                .background(Color.White.copy(alpha = 0.2f))
-                .indication(
-                    tapGestureState.interactionSource,
-                    indication = ripple(),
-                ),
-            contentAlignment = Alignment.Center,
+        AnimatedVisibility(
+            visible = seekMillis != 0L,
+            enter = fadeIn(tween(150)),
+            exit = fadeOut(tween(220)),
+            modifier = Modifier.padding(horizontal = 42.dp),
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
+            Surface(
+                shape = CircleShape,
+                color = Color.White.copy(alpha = 0.08f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
             ) {
-                DoubleTapSeekTriangles(isForward = tapGestureState.seekMillis > 0)
-                Text(
-                    text = "${tapGestureState.seekMillis.milliseconds.inWholeSeconds} seconds",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White,
-                )
+                Column(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    DoubleTapSeekTriangles(isForward = seekMillis > 0)
+                    Text(
+                        text = "${seekMillis.milliseconds.inWholeSeconds} seconds",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White.copy(alpha = 0.9f),
+                    )
+                }
             }
         }
     }
