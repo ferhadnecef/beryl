@@ -310,20 +310,13 @@ fun NowPlayingAudioSheet(
                             exit = fadeOut(),
                             modifier = Modifier
                                 .align(if (seekFeedbackIsForward) Alignment.CenterEnd else Alignment.CenterStart)
-                                .padding(horizontal = 12.dp),
+                                .padding(horizontal = 16.dp),
                         ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.White.copy(alpha = 0.08f),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-                            ) {
-                                Text(
-                                    text = seekFeedbackText.orEmpty(),
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = Color.White.copy(alpha = 0.88f),
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                )
-                            }
+                            Text(
+                                text = seekFeedbackText.orEmpty(),
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White.copy(alpha = 0.75f),
+                            )
                         }
                     }
 

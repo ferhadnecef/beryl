@@ -61,22 +61,16 @@ fun DoubleTapIndicator(modifier: Modifier = Modifier, tapGestureState: TapGestur
             exit = fadeOut(tween(220)),
             modifier = Modifier.padding(horizontal = 42.dp),
         ) {
-            Surface(
-                shape = CircleShape,
-                color = Color.White.copy(alpha = 0.08f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+            Column(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    DoubleTapSeekTriangles(isForward = seekMillis > 0)
-                    Text(
-                        text = "${seekMillis.milliseconds.inWholeSeconds} seconds",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color.White.copy(alpha = 0.9f),
-                    )
-                }
+                DoubleTapSeekTriangles(isForward = seekMillis > 0)
+                Text(
+                    text = "${seekMillis.milliseconds.inWholeSeconds} seconds",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.85f),
+                )
             }
         }
     }
