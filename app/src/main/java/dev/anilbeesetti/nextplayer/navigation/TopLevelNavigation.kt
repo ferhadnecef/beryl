@@ -480,10 +480,13 @@ fun NextNavigationBar(
         val isGlass = LocalLiquidGlass.current
         val collapseProgress by animateFloatAsState(
             targetValue = if (isCompact) 1f else 0f,
-            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMediumLow,
+            ),
             label = "nav_collapse",
         )
-        val fabSize = lerp(52.dp, 42.dp, collapseProgress)
+        val fabSize = lerp(54.dp, 44.dp, collapseProgress)
         if (!showFabOnly) {
             Box(
                 modifier = Modifier
@@ -644,12 +647,14 @@ fun NavigationView(
     embedded: Boolean = false,
     collapseProgress: Float = 0f,
 ) {
-    val tabAnimationSpec = tween<Rect>(durationMillis = 240, easing = FastOutSlowInEasing)
+    val tabAnimationSpec = spring<Rect>(
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = Spring.StiffnessMediumLow,
+    )
     val boundsTransform = remember { BoundsTransform { _, _ -> tabAnimationSpec } }
-    val itemHeight = lerp(52.dp, 42.dp, collapseProgress)
-    val itemHorizontalPadding = lerp(11.dp, 14.dp, collapseProgress)
+    val itemHeight = lerp(54.dp, 44.dp, collapseProgress)
     val labelHeight = lerp(14.dp, 0.dp, collapseProgress)
-    val labelAlpha = (1f - collapseProgress * 1.4f).coerceIn(0f, 1f)
+    val labelAlpha = (1f - collapseProgress * 1.5f).coerceIn(0f, 1f)
 
     val isGlass = LocalLiquidGlass.current
     Box(
@@ -711,7 +716,7 @@ fun NavigationView(
                                     indication = null,
                                     interactionSource = null,
                                 )
-                                .padding(horizontal = itemHorizontalPadding),
+                                .padding(horizontal = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
@@ -727,24 +732,22 @@ fun NavigationView(
                                     contentDescription = stringResource(destination.labelRes),
                                     modifier = Modifier.size(21.dp),
                                 )
-                                if (labelHeight > 0.5.dp) {
-                                    Box(
-                                        modifier = Modifier
-                                            .height(labelHeight)
-                                            .graphicsLayer { alpha = labelAlpha },
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(
-                                            text = stringResource(destination.labelRes),
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontSize = 10.sp,
-                                                lineHeight = 12.sp,
-                                            ),
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
+                                Box(
+                                    modifier = Modifier
+                                        .height(labelHeight)
+                                        .graphicsLayer { alpha = labelAlpha },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = stringResource(destination.labelRes),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 10.sp,
+                                            lineHeight = 12.sp,
+                                        ),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
                             }
                         }

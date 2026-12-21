@@ -316,12 +316,21 @@ fun NavigationLayout(
     var isBottomBarCompact by remember { mutableStateOf(false) }
     LaunchedEffect(state.topLevelRoute) { isBottomBarCompact = false }
     val navScrollConnection = remember {
+        var accumulatedDelta = 0f
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y < -10f) {
+                val dy = available.y
+                if (dy == 0f) return Offset.Zero
+                if ((dy < 0f && accumulatedDelta > 0f) || (dy > 0f && accumulatedDelta < 0f)) {
+                    accumulatedDelta = 0f
+                }
+                accumulatedDelta += dy
+                if (accumulatedDelta < -48f) {
                     isBottomBarCompact = true
-                } else if (available.y > 10f) {
+                    accumulatedDelta = 0f
+                } else if (accumulatedDelta > 48f) {
                     isBottomBarCompact = false
+                    accumulatedDelta = 0f
                 }
                 return Offset.Zero
             }
