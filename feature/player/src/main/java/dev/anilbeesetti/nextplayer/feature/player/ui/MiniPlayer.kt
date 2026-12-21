@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.player.ui
 
 import android.content.Intent
 import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -44,6 +45,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
@@ -52,6 +55,54 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.LocalLiquidGlass
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.extensions.isAudioOnlyPlayback
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberMediaController
+import dev.anilbeesetti.nextplayer.feature.player.utils.PlayerApi
+
+data class MiniAudioTrack(
+    val uri: Uri,
+    val title: String,
+    val artist: String,
+)
+
+@OptIn(UnstableApi::class)
+@Composable
+fun rememberAudioQueuePlayer(): (List<MiniAudioTrack>, Int) -> Unit {
+    val context = LocalContext.current
+    val controller = rememberMediaController(clearSurfaceOnRelease = false)
+
+    return remember(controller, context) {
+        fn@{ tracks, startIndex ->
+            if (tracks.isEmpty()) return@fn
+            val safeIndex = startIndex.coerceIn(tracks.indices)
+            val activeController = controller
+            if (activeController != null) {
+                val items = tracks.map { track ->
+                    MediaItem.Builder()
+                        .setUri(track.uri)
+                        .setMediaId(track.uri.toString())
+                        .setMediaMetadata(
+                            MediaMetadata.Builder()
+                                .setTitle(track.title)
+                                .setArtist(track.artist)
+                                .build(),
+                        )
+                        .build()
+                }
+                activeController.setMediaItems(items, safeIndex, 0L)
+                activeController.prepare()
+                activeController.play()
+            } else {
+                val target = tracks[safeIndex]
+                val uris = tracks.map { it.uri }.toTypedArray()
+                context.startActivity(
+                    Intent(context, PlayerActivity::class.java).apply {
+                        data = target.uri
+                        putExtra(PlayerApi.API_PLAYLIST, uris)
+                    },
+                )
+            }
+        }
+    }
+}
 
 @OptIn(UnstableApi::class)
 @Composable

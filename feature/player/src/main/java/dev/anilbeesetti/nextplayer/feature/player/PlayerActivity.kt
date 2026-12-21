@@ -795,8 +795,13 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun finishAndStopPlayerSession() {
+        val keepPlayingAudio = mediaController?.let {
+            it.isAudioOnlyPlayback() && it.isPlaying
+        } == true
         finish()
-        mediaController?.stopPlayerSession()
+        if (!keepPlayingAudio) {
+            mediaController?.stopPlayerSession()
+        }
     }
 
     override fun onWindowAttributesChanged(params: WindowManager.LayoutParams?) {

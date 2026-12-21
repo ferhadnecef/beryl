@@ -103,6 +103,8 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
+import dev.anilbeesetti.nextplayer.feature.player.ui.MiniAudioTrack
+import dev.anilbeesetti.nextplayer.feature.player.ui.rememberAudioQueuePlayer
 import dev.anilbeesetti.nextplayer.feature.player.utils.PlayerApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -130,16 +132,14 @@ fun EntryProviderScope<NavKey>.audioNavGraph(
     backStack: NavBackStack<NavKey>,
 ) {
     entry<AudioRoute> {
+        val playAudioQueue = rememberAudioQueuePlayer()
         AudioLibraryScreen(
             onPlayTracks = { tracks, startIndex ->
                 if (tracks.isEmpty()) return@AudioLibraryScreen
-                val target = tracks[startIndex.coerceIn(tracks.indices)]
-                val uris = tracks.map { it.uri }.toTypedArray()
-                val intent = Intent(context, PlayerActivity::class.java).apply {
-                    data = target.uri
-                    putExtra(PlayerApi.API_PLAYLIST, uris)
-                }
-                context.startActivity(intent)
+                playAudioQueue(
+                    tracks.map { MiniAudioTrack(it.uri, it.title, it.artist) },
+                    startIndex,
+                )
             },
         )
     }
@@ -565,7 +565,7 @@ fun AudioLibraryScreen(
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 96.dp),
+                contentPadding = PaddingValues(bottom = 160.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(folders, key = { it.key }) { (folderName, itemsInFolder) ->
@@ -723,7 +723,7 @@ fun AudioLibraryScreen(
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 96.dp),
+                contentPadding = PaddingValues(bottom = 160.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(filtered.indices.toList(), key = { filtered[it].uri.toString() }) { idx ->
