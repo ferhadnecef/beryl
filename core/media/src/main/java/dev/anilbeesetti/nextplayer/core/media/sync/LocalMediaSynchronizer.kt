@@ -72,8 +72,6 @@ class LocalMediaSynchronizer(
 
         val currentMediaUris = media.mapTo(destination = mutableSetOf()) { it.uri.toString() }
 
-        playlistDao.removeMissingLocalItems(existingUris = currentMediaUris)
-
         val (wantedMediaStates, unwantedMediaStates) = mediumStateDao.getAll().first().partition {
             it.uriString in currentMediaUris ||
                 !ContentResolver.SCHEME_CONTENT.equals(
