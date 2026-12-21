@@ -622,6 +622,8 @@
     <string name="unpin_folder">Unpin folder</string>
     <string name="pinned">Pinned</string>
     <string name="nav_playlists">Lists</string>
+    <string name="audio_sort_by">Sort by</string>
+    <string name="audio_swap_tabs">Swap All tracks &amp; Folders</string>
     <plurals name="playlist_item_count">
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>

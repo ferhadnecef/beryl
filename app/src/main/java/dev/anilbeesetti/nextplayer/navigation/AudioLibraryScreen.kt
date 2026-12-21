@@ -58,7 +58,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -110,6 +113,7 @@ data class AudioTrackItem(
     val artist: String,
     val folder: String,
     val durationMs: Long,
+    val dateAdded: Long = 0L,
 )
 
 fun EntryProviderScope<NavKey>.audioNavGraph(
@@ -171,7 +175,8 @@ fun AudioLibraryScreen(
     var loading by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var showSearch by remember { mutableStateOf(false) }
-    var groupByFolder by remember { mutableStateOf(false) }
+    var showSortMenu by remember { mutableStateOf(false) }
+    var groupByFolder by remember(appPrefs.audioFoldersFirst) { mutableStateOf(appPrefs.audioFoldersFirst) }
     var selectedFolder by remember { mutableStateOf<String?>(null) }
     var selectedFolderNames by remember { mutableStateOf<Set<String>>(emptySet()) }
     var selectedTrackUris by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -211,8 +216,16 @@ fun AudioLibraryScreen(
         loading = false
     }
 
-    val filtered = remember(tracks, query, selectedFolder) {
-        tracks.filter { item ->
+    val pinnedTracks = appPrefs.pinnedAudioTracks
+    val filtered = remember(
+        tracks,
+        query,
+        selectedFolder,
+        pinnedTracks,
+        appPrefs.audioSortBy,
+        appPrefs.audioSortAsc,
+    ) {
+        val base = tracks.filter { item ->
             val matchFolder = selectedFolder == null || item.folder == selectedFolder
             val q = query.trim()
             val matchQ = q.isEmpty() ||
@@ -221,13 +234,33 @@ fun AudioLibraryScreen(
                 item.folder.contains(q, ignoreCase = true)
             matchFolder && matchQ
         }
+        val comparator = when (appPrefs.audioSortBy) {
+            "DURATION" -> compareBy<AudioTrackItem> { it.durationMs }
+            "DATE" -> compareBy<AudioTrackItem> { it.dateAdded }
+            else -> compareBy<AudioTrackItem> { it.title.lowercase() }
+        }.let { if (appPrefs.audioSortAsc) it else it.reversed() }
+
+        base.sortedWith(
+            compareByDescending<AudioTrackItem> { it.uri.toString() in pinnedTracks }
+                .then(comparator),
+        )
     }
     val pinnedFolders = appPrefs.pinnedAudioFolders
-    val folders = remember(tracks, pinnedFolders) {
+    val folders = remember(tracks, pinnedFolders, appPrefs.audioSortBy, appPrefs.audioSortAsc) {
+        val folderComparator = when (appPrefs.audioSortBy) {
+            "DURATION" -> compareBy<Map.Entry<String, List<AudioTrackItem>>> { e ->
+                e.value.sumOf { it.durationMs }
+            }
+            "DATE" -> compareBy<Map.Entry<String, List<AudioTrackItem>>> { e ->
+                e.value.maxOfOrNull { it.dateAdded } ?: 0L
+            }
+            else -> compareBy<Map.Entry<String, List<AudioTrackItem>>> { it.key.lowercase() }
+        }.let { if (appPrefs.audioSortAsc) it else it.reversed() }
+
         tracks.groupBy { it.folder }.entries.sortedWith(
             compareByDescending<Map.Entry<String, List<AudioTrackItem>>> {
                 it.key in pinnedFolders
-            }.thenBy { it.key.lowercase() },
+            }.then(folderComparator),
         )
     }
 
@@ -328,6 +361,73 @@ fun AudioLibraryScreen(
                             )
                         }
                         IconButton(
+                            onClick = { showSortMenu = true },
+                        ) {
+                            Icon(
+                                imageVector = NextIcons.Reorder,
+                                contentDescription = stringResource(R.string.audio_sort_by),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
+                            DropdownMenu(
+                                expanded = showSortMenu,
+                                onDismissRequest = { showSortMenu = false },
+                            ) {
+                                val sortOptions = listOf(
+                                    "TITLE" to R.string.title,
+                                    "DURATION" to R.string.duration,
+                                    "DATE" to R.string.date,
+                                )
+                                sortOptions.forEach { (key, labelRes) ->
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(labelRes)) },
+                                        trailingIcon = {
+                                            if (appPrefs.audioSortBy == key) {
+                                                Icon(
+                                                    imageVector = if (appPrefs.audioSortAsc) {
+                                                        NextIcons.ArrowUpward
+                                                    } else {
+                                                        NextIcons.ArrowDownward
+                                                    },
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                )
+                                            }
+                                        },
+                                        onClick = {
+                                            showSortMenu = false
+                                            scope.launch {
+                                                preferencesRepository.updateApplicationPreferences { prefs ->
+                                                    val asc = if (prefs.audioSortBy == key) !prefs.audioSortAsc else true
+                                                    prefs.copy(audioSortBy = key, audioSortAsc = asc)
+                                                }
+                                            }
+                                        },
+                                    )
+                                }
+                                HorizontalDivider()
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.audio_swap_tabs)) },
+                                    trailingIcon = {
+                                        if (appPrefs.audioFoldersFirst) {
+                                            Icon(
+                                                imageVector = NextIcons.Check,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                            )
+                                        }
+                                    },
+                                    onClick = {
+                                        showSortMenu = false
+                                        scope.launch {
+                                            preferencesRepository.updateApplicationPreferences { prefs ->
+                                                prefs.copy(audioFoldersFirst = !prefs.audioFoldersFirst)
+                                            }
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                        IconButton(
                             onClick = {
                                 val shuffled = tracks.shuffled()
                                 onPlayTracks(shuffled, 0)
@@ -398,25 +498,36 @@ fun AudioLibraryScreen(
                 .padding(bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FilterChip(
-                selected = !groupByFolder,
-                onClick = {
-                    groupByFolder = false
-                    selectedFolder = null
-                    selectedFolderNames = emptySet()
-                    selectedTrackUris = emptySet()
-                },
-                label = { Text(stringResource(R.string.all_tracks)) },
-            )
-            FilterChip(
-                selected = groupByFolder,
-                onClick = {
-                    groupByFolder = true
-                    selectedFolderNames = emptySet()
-                    selectedTrackUris = emptySet()
-                },
-                label = { Text(stringResource(R.string.folders)) },
-            )
+            val allTracksChip: @Composable () -> Unit = {
+                FilterChip(
+                    selected = !groupByFolder,
+                    onClick = {
+                        groupByFolder = false
+                        selectedFolder = null
+                        selectedFolderNames = emptySet()
+                        selectedTrackUris = emptySet()
+                    },
+                    label = { Text(stringResource(R.string.all_tracks)) },
+                )
+            }
+            val foldersChip: @Composable () -> Unit = {
+                FilterChip(
+                    selected = groupByFolder,
+                    onClick = {
+                        groupByFolder = true
+                        selectedFolderNames = emptySet()
+                        selectedTrackUris = emptySet()
+                    },
+                    label = { Text(stringResource(R.string.folders)) },
+                )
+            }
+            if (appPrefs.audioFoldersFirst) {
+                foldersChip()
+                allTracksChip()
+            } else {
+                allTracksChip()
+                foldersChip()
+            }
             if (selectedFolder != null) {
                 FilterChip(
                     selected = true,
@@ -670,6 +781,15 @@ fun AudioLibraryScreen(
                                 )
                             }
                             Spacer(Modifier.width(8.dp))
+                            if (track.uri.toString() in pinnedTracks) {
+                                Icon(
+                                    imageVector = NextIcons.Pin,
+                                    contentDescription = stringResource(R.string.pinned),
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                                Spacer(Modifier.width(4.dp))
+                            }
                             Text(
                                 text = formatAudioDuration(track.durationMs),
                                 style = MaterialTheme.typography.labelMedium,
@@ -794,22 +914,38 @@ fun AudioLibraryScreen(
                     )
                 }
             }
-            if (isFolderMode && selectedFolderNames.isNotEmpty()) {
+            if ((isFolderMode && selectedFolderNames.isNotEmpty()) || (!isFolderMode && selectedTrackUris.isNotEmpty())) {
                 IconButton(
                     onClick = {
-                        val targetFolders = selectedFolderNames
-                        scope.launch {
-                            preferencesRepository.updateApplicationPreferences { prefs ->
-                                val allPinned = targetFolders.all { it in prefs.pinnedAudioFolders }
-                                val updated = if (allPinned) {
-                                    prefs.pinnedAudioFolders - targetFolders
-                                } else {
-                                    prefs.pinnedAudioFolders + targetFolders
+                        if (isFolderMode) {
+                            val targetFolders = selectedFolderNames
+                            scope.launch {
+                                preferencesRepository.updateApplicationPreferences { prefs ->
+                                    val allPinned = targetFolders.all { it in prefs.pinnedAudioFolders }
+                                    val updated = if (allPinned) {
+                                        prefs.pinnedAudioFolders - targetFolders
+                                    } else {
+                                        prefs.pinnedAudioFolders + targetFolders
+                                    }
+                                    prefs.copy(pinnedAudioFolders = updated)
                                 }
-                                prefs.copy(pinnedAudioFolders = updated)
                             }
+                            selectedFolderNames = emptySet()
+                        } else {
+                            val targetUris = selectedTrackUris
+                            scope.launch {
+                                preferencesRepository.updateApplicationPreferences { prefs ->
+                                    val allPinned = targetUris.all { it in prefs.pinnedAudioTracks }
+                                    val updated = if (allPinned) {
+                                        prefs.pinnedAudioTracks - targetUris
+                                    } else {
+                                        prefs.pinnedAudioTracks + targetUris
+                                    }
+                                    prefs.copy(pinnedAudioTracks = updated)
+                                }
+                            }
+                            selectedTrackUris = emptySet()
                         }
-                        selectedFolderNames = emptySet()
                     },
                     modifier = Modifier.size(capsuleIconBtnSize),
                 ) {
@@ -1065,6 +1201,7 @@ private suspend fun loadAudioTracks(context: Context): List<AudioTrackItem> =
             MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.DATA,
+            MediaStore.Audio.Media.DATE_ADDED,
         )
         val sort = "${MediaStore.Audio.Media.TITLE} ASC"
         runCatching {
@@ -1080,6 +1217,7 @@ private suspend fun loadAudioTracks(context: Context): List<AudioTrackItem> =
                 val artistCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
                 val durCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
                 val dataCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
+                val dateCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
                 while (c.moveToNext()) {
                     val id = c.getLong(idCol)
                     val uri = ContentUris.withAppendedId(
@@ -1092,7 +1230,8 @@ private suspend fun loadAudioTracks(context: Context): List<AudioTrackItem> =
                     val dur = c.getLong(durCol)
                     val path = c.getString(dataCol).orEmpty()
                     val folder = File(path).parentFile?.name ?: "Audio"
-                    list.add(AudioTrackItem(uri, title, artist, folder, dur))
+                    val dateAdded = c.getLong(dateCol)
+                    list.add(AudioTrackItem(uri, title, artist, folder, dur, dateAdded))
                 }
             }
         }
