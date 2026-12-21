@@ -68,6 +68,7 @@ android {
             isDebuggable = true
             applicationIdSuffix = ".debug"
         }
+    }
 
     splits {
         abi {
