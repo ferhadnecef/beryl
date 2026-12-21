@@ -63,6 +63,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import dev.anilbeesetti.nextplayer.core.ui.theme.LocalLiquidGlass
 import androidx.compose.ui.res.pluralStringResource
@@ -900,12 +901,13 @@ private fun CapsuleActionIcon(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isTv: Boolean = false,
+    isTablet: Boolean = false,
     tint: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     IconButton(
         onClick = onClick,
         modifier = modifier
-            .size(40.dp)
+            .size(if (isTablet) 48.dp else 40.dp)
             .tvFocusRing(
                 isTv = isTv,
                 shape = CircleShape,
@@ -914,7 +916,7 @@ private fun CapsuleActionIcon(
         Icon(
             imageVector = imageVector,
             contentDescription = contentDescription,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(if (isTablet) 24.dp else 20.dp),
             tint = tint,
         )
     }
@@ -940,6 +942,7 @@ private fun SelectionActionsSheet(
 ) {
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
+    val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
     val firstActionFocusRequester = remember { FocusRequester() }
     val isGlass = LocalLiquidGlass.current
     AnimatedVisibility(
@@ -968,21 +971,26 @@ private fun SelectionActionsSheet(
                         focusRestorer(fallback = firstActionFocusRequester).focusGroup()
                             .focusProperties { up = contentFocusRequester }
                     }
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                    .padding(
+                        horizontal = if (isTablet) 14.dp else 10.dp,
+                        vertical = if (isTablet) 6.dp else 4.dp,
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(1.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (isTablet) 6.dp else 1.dp),
             ) {
                 CapsuleActionIcon(
                     modifier = Modifier.thenIf(condition = isTv) {
                         focusRequester(focusRequester = firstActionFocusRequester)
                     },
                     isTv = isTv,
+                    isTablet = isTablet,
                     imageVector = NextIcons.Play,
                     contentDescription = stringResource(R.string.play),
                     onClick = onPlayAction,
                 )
                 CapsuleActionIcon(
                     isTv = isTv,
+                    isTablet = isTablet,
                     imageVector = NextIcons.PlaylistAdd,
                     contentDescription = stringResource(R.string.add_to_playlist),
                     onClick = onAddToPlaylistAction,
@@ -990,6 +998,7 @@ private fun SelectionActionsSheet(
                 if (showRenameAction) {
                     CapsuleActionIcon(
                         isTv = isTv,
+                        isTablet = isTablet,
                         imageVector = NextIcons.Edit,
                         contentDescription = stringResource(R.string.rename),
                         onClick = onRenameAction,
@@ -997,18 +1006,21 @@ private fun SelectionActionsSheet(
                 }
                 CapsuleActionIcon(
                     isTv = isTv,
+                    isTablet = isTablet,
                     imageVector = NextIcons.Share,
                     contentDescription = stringResource(R.string.share),
                     onClick = onShareAction,
                 )
                 CapsuleActionIcon(
                     isTv = isTv,
+                    isTablet = isTablet,
                     imageVector = NextIcons.Copy,
                     contentDescription = stringResource(R.string.copy),
                     onClick = onCopyAction,
                 )
                 CapsuleActionIcon(
                     isTv = isTv,
+                    isTablet = isTablet,
                     imageVector = NextIcons.Move,
                     contentDescription = stringResource(R.string.move),
                     onClick = onMoveAction,
@@ -1016,6 +1028,7 @@ private fun SelectionActionsSheet(
                 if (showInfoAction) {
                     CapsuleActionIcon(
                         isTv = isTv,
+                        isTablet = isTablet,
                         imageVector = NextIcons.Info,
                         contentDescription = stringResource(id = R.string.info),
                         onClick = onInfoAction,
@@ -1024,6 +1037,7 @@ private fun SelectionActionsSheet(
                 if (showHideAction) {
                     CapsuleActionIcon(
                         isTv = isTv,
+                        isTablet = isTablet,
                         imageVector = NextIcons.HideSource,
                         contentDescription = stringResource(id = R.string.hide),
                         onClick = onHideAction,
@@ -1031,6 +1045,7 @@ private fun SelectionActionsSheet(
                 }
                 CapsuleActionIcon(
                     isTv = isTv,
+                    isTablet = isTablet,
                     imageVector = NextIcons.Delete,
                     contentDescription = stringResource(id = R.string.delete),
                     tint = MaterialTheme.colorScheme.error,

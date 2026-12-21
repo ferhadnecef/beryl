@@ -103,11 +103,7 @@ class AppearancePreferencesViewModel(
     private fun toggleUseHighContrastDarkTheme() {
         viewModelScope.launch {
             preferencesRepository.updateApplicationPreferences {
-                val next = !it.useHighContrastDarkTheme
-                it.copy(
-                    useHighContrastDarkTheme = next,
-                    useLiquidGlass = if (next) false else it.useLiquidGlass,
-                )
+                it.copy(useHighContrastDarkTheme = !it.useHighContrastDarkTheme)
             }
         }
     }
@@ -115,11 +111,7 @@ class AppearancePreferencesViewModel(
     private fun toggleUseLiquidGlass() {
         viewModelScope.launch {
             preferencesRepository.updateApplicationPreferences {
-                val next = !it.useLiquidGlass
-                it.copy(
-                    useLiquidGlass = next,
-                    useHighContrastDarkTheme = if (next) false else it.useHighContrastDarkTheme,
-                )
+                it.copy(useLiquidGlass = !it.useLiquidGlass)
             }
         }
     }

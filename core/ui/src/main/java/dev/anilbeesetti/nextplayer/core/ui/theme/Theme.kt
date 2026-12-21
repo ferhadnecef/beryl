@@ -280,6 +280,13 @@ fun NextPlayerTheme(
     content: @Composable () -> Unit,
 ) {
     val colorScheme = when {
+        liquidGlassTheme && darkTheme && highContrastDarkTheme -> liquidGlassScheme.copy(
+            background = backgroundPureBlack,
+            surface = surfacePureBlack,
+            surfaceContainerLowest = backgroundPureBlack,
+            surfaceContainer = surfaceContainerPureBlack,
+        )
+
         liquidGlassTheme -> liquidGlassScheme
 
         dynamicColor && supportsDynamicTheming() -> {

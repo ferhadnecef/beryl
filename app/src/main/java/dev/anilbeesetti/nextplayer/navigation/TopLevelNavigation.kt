@@ -34,6 +34,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -693,6 +694,28 @@ fun NavigationView(
             }
 
             Row(
+                modifier = Modifier.pointerInput(destinations, isSelected) {
+                    var dragAcc = 0f
+                    val stepPx = 44.dp.toPx()
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragAcc = 0f },
+                        onDragEnd = { dragAcc = 0f },
+                        onDragCancel = { dragAcc = 0f },
+                        onHorizontalDrag = { _, dragAmount ->
+                            dragAcc += dragAmount
+                            val currentIdx = destinations.indexOfFirst(isSelected)
+                            if (currentIdx >= 0) {
+                                if (dragAcc > stepPx && currentIdx < destinations.lastIndex) {
+                                    onDestinationClick(destinations[currentIdx + 1])
+                                    dragAcc = 0f
+                                } else if (dragAcc < -stepPx && currentIdx > 0) {
+                                    onDestinationClick(destinations[currentIdx - 1])
+                                    dragAcc = 0f
+                                }
+                            }
+                        },
+                    )
+                },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
@@ -792,7 +815,7 @@ fun NextNavigationRail(state: TopLevelNavState, modifier: Modifier = Modifier) {
                                 Color.Transparent
                             },
                         )
-                        .padding(16.dp),
+                        .padding(18.dp),
                     contentAlignment = Alignment.Center,
                     propagateMinConstraints = true,
                 ) {
@@ -806,7 +829,7 @@ fun NextNavigationRail(state: TopLevelNavState, modifier: Modifier = Modifier) {
                         Icon(
                             imageVector = dest.icon,
                             contentDescription = null,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(26.dp),
                         )
                     }
                 }

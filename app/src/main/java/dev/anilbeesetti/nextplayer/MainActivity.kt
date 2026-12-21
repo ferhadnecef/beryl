@@ -15,6 +15,7 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -50,6 +51,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -363,6 +365,39 @@ fun NavigationLayout(
                     modifier = Modifier
                         .fillMaxWidth()
                         .nestedScroll(navScrollConnection)
+                        .thenIf(condition = showNavigation && showBottomBar) {
+                            pointerInput(state.destinations, state.selectedIndex) {
+                                var totalDrag = 0f
+                                var switched = false
+                                val thresholdPx = 88.dp.toPx()
+                                detectHorizontalDragGestures(
+                                    onDragStart = {
+                                        totalDrag = 0f
+                                        switched = false
+                                    },
+                                    onDragEnd = {
+                                        totalDrag = 0f
+                                        switched = false
+                                    },
+                                    onDragCancel = {
+                                        totalDrag = 0f
+                                        switched = false
+                                    },
+                                    onHorizontalDrag = { _, dragAmount ->
+                                        if (switched) return@detectHorizontalDragGestures
+                                        totalDrag += dragAmount
+                                        val idx = state.selectedIndex
+                                        if (totalDrag < -thresholdPx && idx < state.destinations.lastIndex) {
+                                            state.switchTo(state.destinations[idx + 1].route)
+                                            switched = true
+                                        } else if (totalDrag > thresholdPx && idx > 0) {
+                                            state.switchTo(state.destinations[idx - 1].route)
+                                            switched = true
+                                        }
+                                    },
+                                )
+                            }
+                        }
                         .thenIf(condition = isTv) {
                             // The FAB sits outside screen content, whose full-height focus groups
                             // overlap it. Enter the content explicitly instead of searching the rail.

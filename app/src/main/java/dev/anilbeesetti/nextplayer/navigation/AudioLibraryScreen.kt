@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.navigation
 
 import android.Manifest
+import android.app.Activity
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
@@ -11,7 +12,9 @@ import android.provider.MediaStore
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -171,6 +174,18 @@ fun AudioLibraryScreen(
     var selectedFolder by remember { mutableStateOf<String?>(null) }
     var selectedFolderNames by remember { mutableStateOf<Set<String>>(emptySet()) }
     var selectedTrackUris by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var infoTrack by remember { mutableStateOf<AudioTrackItem?>(null) }
+    var pendingDeleteTracks by remember { mutableStateOf<List<AudioTrackItem>>(emptyList()) }
+
+    val deleteLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            scope.launch {
+                tracks = loadAudioTracks(context)
+            }
+        }
+    }
 
     val isFolderMode = groupByFolder && selectedFolder == null && query.isBlank()
     val isSelectionMode = selectedFolderNames.isNotEmpty() || selectedTrackUris.isNotEmpty()
@@ -215,7 +230,11 @@ fun AudioLibraryScreen(
         )
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surfaceContainer),
+    ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -509,9 +528,9 @@ fun AudioLibraryScreen(
                                     },
                                 ),
                             color = if (folderName in selectedFolderNames) {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                MaterialTheme.colorScheme.secondaryContainer
                             } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
+                                MaterialTheme.colorScheme.surfaceContainerLow
                             },
                             shape = RoundedCornerShape(16.dp),
                         ) {
@@ -643,9 +662,9 @@ fun AudioLibraryScreen(
                                     },
                                 ),
                             color = if (track.uri.toString() in selectedTrackUris) {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                MaterialTheme.colorScheme.secondaryContainer
                             } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
+                                MaterialTheme.colorScheme.surfaceContainerLow
                             },
                             shape = RoundedCornerShape(16.dp),
                         ) {
@@ -697,6 +716,9 @@ fun AudioLibraryScreen(
     }
 
     val isGlass = LocalLiquidGlass.current
+    val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
+    val capsuleIconBtnSize = if (isTablet) 48.dp else 40.dp
+    val capsuleIconSize = if (isTablet) 24.dp else 20.dp
     AnimatedVisibility(
         modifier = Modifier
             .align(Alignment.BottomCenter)
@@ -719,9 +741,12 @@ fun AudioLibraryScreen(
                 .background(
                     if (isGlass) Color(0xB80E161E) else MaterialTheme.colorScheme.surfaceContainerHigh,
                 )
-                .padding(horizontal = 10.dp, vertical = 4.dp),
+                .padding(
+                    horizontal = if (isTablet) 14.dp else 10.dp,
+                    vertical = if (isTablet) 6.dp else 4.dp,
+                ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (isTablet) 6.dp else 1.dp),
         ) {
             IconButton(
                 onClick = {
@@ -731,12 +756,12 @@ fun AudioLibraryScreen(
                     selectedFolderNames = emptySet()
                     selectedTrackUris = emptySet()
                 },
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(capsuleIconBtnSize),
             ) {
                 Icon(
                     imageVector = NextIcons.Play,
                     contentDescription = stringResource(R.string.play),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(capsuleIconSize),
                 )
             }
             IconButton(
@@ -747,39 +772,13 @@ fun AudioLibraryScreen(
                     selectedFolderNames = emptySet()
                     selectedTrackUris = emptySet()
                 },
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(capsuleIconBtnSize),
             ) {
                 Icon(
                     imageVector = NextIcons.PlaylistAdd,
                     contentDescription = stringResource(R.string.add_to_playlist),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(capsuleIconSize),
                 )
-            }
-            if (isFolderMode && selectedFolderNames.isNotEmpty()) {
-                IconButton(
-                    onClick = {
-                        val targetFolders = selectedFolderNames
-                        scope.launch {
-                            preferencesRepository.updateApplicationPreferences { prefs ->
-                                val allPinned = targetFolders.all { it in prefs.pinnedAudioFolders }
-                                val updated = if (allPinned) {
-                                    prefs.pinnedAudioFolders - targetFolders
-                                } else {
-                                    prefs.pinnedAudioFolders + targetFolders
-                                }
-                                prefs.copy(pinnedAudioFolders = updated)
-                            }
-                        }
-                        selectedFolderNames = emptySet()
-                    },
-                    modifier = Modifier.size(40.dp),
-                ) {
-                    Icon(
-                        imageVector = NextIcons.Pin,
-                        contentDescription = stringResource(R.string.pin_folder),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
             }
             IconButton(
                 onClick = {
@@ -805,16 +804,135 @@ fun AudioLibraryScreen(
                     selectedFolderNames = emptySet()
                     selectedTrackUris = emptySet()
                 },
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(capsuleIconBtnSize),
             ) {
                 Icon(
                     imageVector = NextIcons.Share,
                     contentDescription = stringResource(R.string.share),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(capsuleIconSize),
+                )
+            }
+            if (!isFolderMode && selectedTracks.size == 1) {
+                IconButton(
+                    onClick = {
+                        infoTrack = selectedTracks.first()
+                        selectedTrackUris = emptySet()
+                    },
+                    modifier = Modifier.size(capsuleIconBtnSize),
+                ) {
+                    Icon(
+                        imageVector = NextIcons.Info,
+                        contentDescription = stringResource(R.string.info),
+                        modifier = Modifier.size(capsuleIconSize),
+                    )
+                }
+            }
+            if (isFolderMode && selectedFolderNames.isNotEmpty()) {
+                IconButton(
+                    onClick = {
+                        val targetFolders = selectedFolderNames
+                        scope.launch {
+                            preferencesRepository.updateApplicationPreferences { prefs ->
+                                val allPinned = targetFolders.all { it in prefs.pinnedAudioFolders }
+                                val updated = if (allPinned) {
+                                    prefs.pinnedAudioFolders - targetFolders
+                                } else {
+                                    prefs.pinnedAudioFolders + targetFolders
+                                }
+                                prefs.copy(pinnedAudioFolders = updated)
+                            }
+                        }
+                        selectedFolderNames = emptySet()
+                    },
+                    modifier = Modifier.size(capsuleIconBtnSize),
+                ) {
+                    Icon(
+                        imageVector = NextIcons.Pin,
+                        contentDescription = stringResource(R.string.pin_folder),
+                        modifier = Modifier.size(capsuleIconSize),
+                    )
+                }
+            }
+            IconButton(
+                onClick = {
+                    if (selectedTracks.isNotEmpty()) {
+                        pendingDeleteTracks = selectedTracks
+                    }
+                },
+                modifier = Modifier.size(capsuleIconBtnSize),
+            ) {
+                Icon(
+                    imageVector = NextIcons.Delete,
+                    contentDescription = stringResource(R.string.delete),
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(capsuleIconSize),
                 )
             }
         }
     }
+    }
+
+    infoTrack?.let { item ->
+        AlertDialog(
+            onDismissRequest = { infoTrack = null },
+            title = { Text(text = item.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(text = "${item.artist} · ${item.folder}", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        text = formatAudioDuration(item.durationMs),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { infoTrack = null }) {
+                    Text(stringResource(R.string.ok))
+                }
+            },
+        )
+    }
+
+    if (pendingDeleteTracks.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { pendingDeleteTracks = emptyList() },
+            title = { Text(text = stringResource(R.string.delete)) },
+            text = { Text(text = "${pendingDeleteTracks.size}") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val toDelete = pendingDeleteTracks
+                        pendingDeleteTracks = emptyList()
+                        selectedFolderNames = emptySet()
+                        selectedTrackUris = emptySet()
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            val pi = MediaStore.createDeleteRequest(
+                                context.contentResolver,
+                                toDelete.map { it.uri },
+                            )
+                            deleteLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+                        } else {
+                            scope.launch {
+                                withContext(Dispatchers.IO) {
+                                    toDelete.forEach {
+                                        runCatching { context.contentResolver.delete(it.uri, null, null) }
+                                    }
+                                }
+                                tracks = loadAudioTracks(context)
+                            }
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteTracks = emptyList() }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 
     if (pendingPlaylistTracks.isNotEmpty()) {
