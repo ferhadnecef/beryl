@@ -909,7 +909,13 @@ fun AudioLibraryScreen(
                 pendingPlaylistTracks = emptyList()
                 newPlaylistName = ""
             },
-            title = { Text(text = stringResource(R.string.add_to_playlist)) },
+            containerColor = if (isGlass) Color(0xEB0E1814) else MaterialTheme.colorScheme.surfaceContainerHigh,
+            title = {
+                Text(
+                    text = stringResource(R.string.add_to_playlist),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
@@ -922,10 +928,19 @@ fun AudioLibraryScreen(
                             onValueChange = { newPlaylistName = it },
                             modifier = Modifier.weight(1f),
                             singleLine = true,
-                            label = { Text(stringResource(R.string.playlist_name)) },
+                            shape = RoundedCornerShape(99.dp),
+                            placeholder = {
+                                Text(
+                                    text = stringResource(R.string.playlist_name),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
                         )
                         Button(
                             enabled = newPlaylistName.isNotBlank(),
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                             onClick = {
                                 val name = newPlaylistName.trim()
                                 val items = pendingPlaylistTracks
@@ -948,7 +963,7 @@ fun AudioLibraryScreen(
                                 }
                             },
                         ) {
-                            Text(stringResource(R.string.create_playlist))
+                            Text(stringResource(android.R.string.ok))
                         }
                     }
                     if (localPlaylists.isEmpty()) {
@@ -961,7 +976,7 @@ fun AudioLibraryScreen(
                         LazyColumn(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(max = 240.dp),
+                                .heightIn(max = 170.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             items(localPlaylists, key = { it.id }) { playlist ->
