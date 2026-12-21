@@ -79,6 +79,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabState
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.ui.MiniPlayer
+import dev.anilbeesetti.nextplayer.feature.player.ui.MiniPlayerFullOverlay
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationBar
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationRail
 import dev.anilbeesetti.nextplayer.navigation.TopLevelDestination
@@ -318,6 +319,7 @@ fun NavigationLayout(
     var displayedFabState by remember { mutableStateOf<TopLevelFabState?>(value = null) }
     LaunchedEffect(key1 = selectedFabState) { selectedFabState?.let { displayedFabState = it } }
     var isBottomBarCompact by remember { mutableStateOf(false) }
+    var showFullAudioPlayer by remember { mutableStateOf(false) }
     LaunchedEffect(state.topLevelRoute) { isBottomBarCompact = false }
     val navScrollConnection = remember {
         var accumulatedDelta = 0f
@@ -347,7 +349,7 @@ fun NavigationLayout(
             bottomBar = {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     if (showNavigation && showBottomBar) {
-                        MiniPlayer()
+                        MiniPlayer(onOpenFullPlayer = { showFullAudioPlayer = true })
                     }
                     AnimatedVisibility(
                         visible = showNavigation && showBottomBar,
@@ -444,6 +446,10 @@ fun NavigationLayout(
                 },
             )
         }
+        MiniPlayerFullOverlay(
+            visible = showFullAudioPlayer,
+            onDismiss = { showFullAudioPlayer = false },
+        )
     }
 }
 

@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.player.ui
 
 import android.content.Context
 import android.media.AudioManager
+import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -55,8 +56,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
@@ -130,17 +129,12 @@ fun NowPlayingAudioSheet(
         }
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false,
-        ),
+    BackHandler(onBack = onDismiss)
+
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = if (isGlass) Color(0xF5070D0A) else MaterialTheme.colorScheme.background,
     ) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = if (isGlass) Color(0xF5070D0A) else MaterialTheme.colorScheme.background,
-        ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -511,7 +505,6 @@ fun NowPlayingAudioSheet(
                 }
             }
         }
-    }
 
     if (showQueue) {
         AlertDialog(

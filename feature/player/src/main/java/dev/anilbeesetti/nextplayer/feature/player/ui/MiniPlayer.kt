@@ -5,6 +5,9 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -108,6 +111,7 @@ fun rememberAudioQueuePlayer(): (List<MiniAudioTrack>, Int) -> Unit {
 @Composable
 fun MiniPlayer(
     modifier: Modifier = Modifier,
+    onOpenFullPlayer: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val controller = rememberMediaController(clearSurfaceOnRelease = false)
@@ -118,7 +122,6 @@ fun MiniPlayer(
     var isVisible by remember { mutableStateOf(false) }
     var artworkBytes by remember { mutableStateOf<ByteArray?>(null) }
     var hasNext by remember { mutableStateOf(false) }
-    var showFullAudioPlayer by remember { mutableStateOf(false) }
     var updateTick by remember { mutableIntStateOf(0) }
 
     DisposableEffect(controller) {
@@ -188,7 +191,7 @@ fun MiniPlayer(
                 .padding(horizontal = 16.dp, vertical = 6.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .clickable {
-                    showFullAudioPlayer = true
+                    onOpenFullPlayer()
                 },
             shape = RoundedCornerShape(24.dp),
             color = if (isGlass) {
@@ -290,7 +293,6 @@ fun MiniPlayer(
                             it.stop()
                             it.clearMediaItems()
                         }
-                        showFullAudioPlayer = false
                         isVisible = false
                     },
                     modifier = Modifier.size(32.dp),
@@ -304,15 +306,89 @@ fun MiniPlayer(
             }
         }
     }
+}
 
-    if (showFullAudioPlayer && isVisible && controller != null) {
-        NowPlayingAudioSheet(
-            controller = controller,
-            title = title,
-            artist = artist,
-            artworkBitmap = artworkBitmap,
-            isPlaying = isPlaying,
-            onDismiss = { showFullAudioPlayer = false },
-        )
+@OptIn(UnstableApi::class)
+@Composable
+fun MiniPlayerFullOverlay(
+    visible: Boolean,
+    onDismiss: () -> Unit,
+) {
+    val controller = rememberMediaController(clearSurfaceOnRelease = false)
+    var title by remember { mutableStateOf("") }
+    var artist by remember { mutableStateOf("") }
+    var isPlaying by remember { mutableStateOf(false) }
+    var isActive by remember { mutableStateOf(false) }
+    var artworkBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var updateTick by remember { mutableIntStateOf(0) }
+
+    DisposableEffect(controller) {
+        if (controller == null) {
+            isActive = false
+            return@DisposableEffect onDispose {}
+        }
+        fun syncState() {
+            val item = controller.currentMediaItem
+            val active = item != null &&
+                controller.playbackState != Player.STATE_IDLE &&
+                controller.playbackState != Player.STATE_ENDED &&
+                controller.isAudioOnlyPlayback()
+            isActive = active
+            if (active) {
+                val meta = controller.mediaMetadata
+                title = meta.title?.toString()?.takeIf { it.isNotBlank() }
+                    ?: item?.localConfiguration?.uri?.lastPathSegment.orEmpty()
+                artist = meta.artist?.toString().orEmpty()
+                isPlaying = controller.isPlaying
+                artworkBytes = meta.artworkData
+                updateTick++
+            } else {
+                onDismiss()
+            }
+        }
+        syncState()
+        val listener = object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) {
+                if (events.containsAny(
+                        Player.EVENT_MEDIA_ITEM_TRANSITION,
+                        Player.EVENT_IS_PLAYING_CHANGED,
+                        Player.EVENT_PLAYBACK_STATE_CHANGED,
+                        Player.EVENT_MEDIA_METADATA_CHANGED,
+                        Player.EVENT_TRACKS_CHANGED,
+                    )
+                ) {
+                    syncState()
+                }
+            }
+        }
+        controller.addListener(listener)
+        onDispose { controller.removeListener(listener) }
+    }
+
+    val artworkBitmap = remember(artworkBytes, updateTick) {
+        artworkBytes?.let { bytes ->
+            runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()
+        }
+    }
+
+    val motionSpec = spring<androidx.compose.ui.unit.IntOffset>(
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = Spring.StiffnessMediumLow,
+    )
+    AnimatedVisibility(
+        visible = visible && isActive && controller != null,
+        enter = slideInVertically(animationSpec = motionSpec) { it } + fadeIn(tween(260)),
+        exit = slideOutVertically(animationSpec = motionSpec) { it } + fadeOut(tween(220)),
+    ) {
+        controller?.let {
+            NowPlayingAudioSheet(
+                controller = it,
+                title = title,
+                artist = artist,
+                artworkBitmap = artworkBitmap,
+                isPlaying = isPlaying,
+                onDismiss = onDismiss,
+            )
+        }
     }
 }
