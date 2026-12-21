@@ -501,7 +501,6 @@ fun NextNavigationBar(
                     )
 
                     fabState?.let { fab ->
-                        val containerColor = FloatingActionButtonDefaults.containerColor
                         androidx.compose.material3.Surface(
                             onClick = fab.onClick,
                             modifier = Modifier
@@ -517,8 +516,8 @@ fun NextNavigationBar(
                                     }
                                 },
                             shape = CircleShape,
-                            color = containerColor,
-                            contentColor = androidx.compose.material3.contentColorFor(containerColor),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 AnimatedContent(
