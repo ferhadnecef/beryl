@@ -170,6 +170,7 @@ fun AudioLibraryScreen(
     var tracks by remember { mutableStateOf<List<AudioTrackItem>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
+    var showSearch by remember { mutableStateOf(false) }
     var groupByFolder by remember { mutableStateOf(false) }
     var selectedFolder by remember { mutableStateOf<String?>(null) }
     var selectedFolderNames by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -308,18 +309,36 @@ fun AudioLibraryScreen(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                if (tracks.isNotEmpty()) {
-                    IconButton(
-                        onClick = {
-                            val shuffled = tracks.shuffled()
-                            onPlayTracks(shuffled, 0)
-                        },
-                    ) {
-                        Icon(
-                            imageVector = NextIcons.Play,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (tracks.isNotEmpty()) {
+                        IconButton(
+                            onClick = {
+                                if (showSearch) {
+                                    showSearch = false
+                                    query = ""
+                                } else {
+                                    showSearch = true
+                                }
+                            },
+                        ) {
+                            Icon(
+                                imageVector = if (showSearch) NextIcons.Close else NextIcons.Search,
+                                contentDescription = stringResource(R.string.search_audio_hint),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                val shuffled = tracks.shuffled()
+                                onPlayTracks(shuffled, 0)
+                            },
+                        ) {
+                            Icon(
+                                imageVector = NextIcons.Play,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     }
                 }
             }
@@ -352,17 +371,26 @@ fun AudioLibraryScreen(
             return@Column
         }
 
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 8.dp),
-            singleLine = true,
-            shape = RoundedCornerShape(99.dp),
-            leadingIcon = { Icon(NextIcons.Search, contentDescription = null) },
-            placeholder = { Text(stringResource(R.string.search_audio_hint)) },
-        )
+        AnimatedVisibility(visible = showSearch || query.isNotEmpty()) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                singleLine = true,
+                shape = RoundedCornerShape(99.dp),
+                leadingIcon = { Icon(NextIcons.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        IconButton(onClick = { query = "" }) {
+                            Icon(NextIcons.Close, contentDescription = null)
+                        }
+                    }
+                },
+                placeholder = { Text(stringResource(R.string.search_audio_hint)) },
+            )
+        }
 
         Row(
             modifier = Modifier
@@ -464,19 +492,6 @@ fun AudioLibraryScreen(
                                     )
                                 }
                             }
-                        } else if (offsetX.value < -2f) {
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .padding(end = 16.dp),
-                                contentAlignment = Alignment.CenterEnd,
-                            ) {
-                                Icon(
-                                    imageVector = NextIcons.PlaylistAdd,
-                                    contentDescription = stringResource(R.string.add_to_playlist),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
                         }
 
                         Surface(
@@ -487,23 +502,16 @@ fun AudioLibraryScreen(
                                     orientation = Orientation.Horizontal,
                                     state = rememberDraggableState { delta ->
                                         scope.launch {
-                                            val next = (offsetX.value + delta).coerceIn(-maxLeftPx, pinRevealPx)
+                                            val next = (offsetX.value + delta).coerceIn(0f, pinRevealPx)
                                             offsetX.snapTo(next)
                                         }
                                     },
                                     onDragStopped = {
                                         scope.launch {
-                                            when {
-                                                offsetX.value >= pinThresholdPx -> {
-                                                    offsetX.animateTo(pinRevealPx, tween(180))
-                                                }
-                                                offsetX.value <= -playlistTriggerPx -> {
-                                                    pendingPlaylistTracks = itemsInFolder
-                                                    offsetX.animateTo(0f, tween(200))
-                                                }
-                                                else -> {
-                                                    offsetX.animateTo(0f, tween(180))
-                                                }
+                                            if (offsetX.value >= pinThresholdPx) {
+                                                offsetX.animateTo(pinRevealPx, tween(180))
+                                            } else {
+                                                offsetX.animateTo(0f, tween(180))
                                             }
                                         }
                                     },
@@ -600,114 +608,73 @@ fun AudioLibraryScreen(
             ) {
                 items(filtered.indices.toList(), key = { filtered[it].uri.toString() }) { idx ->
                     val track = filtered[idx]
-                    val offsetX = remember(track.uri.toString()) { Animatable(0f) }
-
-                    Box(
+                    Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp)),
+                            .clip(RoundedCornerShape(16.dp))
+                            .combinedClickable(
+                                onClick = {
+                                    val key = track.uri.toString()
+                                    if (isSelectionMode) {
+                                        selectedTrackUris = if (key in selectedTrackUris) {
+                                            selectedTrackUris - key
+                                        } else {
+                                            selectedTrackUris + key
+                                        }
+                                    } else {
+                                        onPlayTracks(filtered, idx)
+                                    }
+                                },
+                                onLongClick = {
+                                    selectedTrackUris = selectedTrackUris + track.uri.toString()
+                                },
+                            ),
+                        color = if (track.uri.toString() in selectedTrackUris) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        },
+                        shape = RoundedCornerShape(16.dp),
                     ) {
-                        if (offsetX.value < -2f) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Box(
                                 modifier = Modifier
-                                    .matchParentSize()
-                                    .padding(end = 16.dp),
-                                contentAlignment = Alignment.CenterEnd,
+                                    .size(42.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    imageVector = NextIcons.PlaylistAdd,
-                                    contentDescription = stringResource(R.string.add_to_playlist),
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    imageVector = NextIcons.Audio,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 )
                             }
-                        }
-
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .offset { IntOffset(offsetX.value.roundToInt(), 0) }
-                                .draggable(
-                                    orientation = Orientation.Horizontal,
-                                    state = rememberDraggableState { delta ->
-                                        scope.launch {
-                                            val next = (offsetX.value + delta).coerceIn(-maxLeftPx, 0f)
-                                            offsetX.snapTo(next)
-                                        }
-                                    },
-                                    onDragStopped = {
-                                        scope.launch {
-                                            if (offsetX.value <= -playlistTriggerPx) {
-                                                pendingPlaylistTracks = listOf(track)
-                                            }
-                                            offsetX.animateTo(0f, tween(200))
-                                        }
-                                    },
-                                )
-                                .clip(RoundedCornerShape(16.dp))
-                                .combinedClickable(
-                                    onClick = {
-                                        val key = track.uri.toString()
-                                        if (isSelectionMode) {
-                                            selectedTrackUris = if (key in selectedTrackUris) {
-                                                selectedTrackUris - key
-                                            } else {
-                                                selectedTrackUris + key
-                                            }
-                                        } else {
-                                            onPlayTracks(filtered, idx)
-                                        }
-                                    },
-                                    onLongClick = {
-                                        selectedTrackUris = selectedTrackUris + track.uri.toString()
-                                    },
-                                ),
-                            color = if (track.uri.toString() in selectedTrackUris) {
-                                MaterialTheme.colorScheme.secondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerLow
-                            },
-                            shape = RoundedCornerShape(16.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(42.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primaryContainer),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = NextIcons.Audio,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    )
-                                }
-                                Spacer(Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = track.title,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        text = "${track.artist} · ${track.folder}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = formatAudioDuration(track.durationMs),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    text = track.title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = "${track.artist} · ${track.folder}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = formatAudioDuration(track.durationMs),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
                         }
                     }
                 }

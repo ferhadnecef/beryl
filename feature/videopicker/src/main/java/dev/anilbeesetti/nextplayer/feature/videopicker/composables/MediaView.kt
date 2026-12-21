@@ -121,16 +121,6 @@ fun MediaView(
             verticalArrangement = Arrangement.spacedBy(space = itemSpacing),
             horizontalArrangement = Arrangement.spacedBy(space = itemSpacing),
         ) {
-            if (showHeaders && mediaHolder.folders.isNotEmpty()) {
-                item(span = { GridItemSpan(currentLineSpan = maxLineSpan) }) {
-                    ListSectionTitle(
-                        text =
-                            stringResource(
-                                id = R.string.folders,
-                            ) + " (${mediaHolder.folders.size})",
-                    )
-                }
-            }
             itemsIndexed(
                 items = mediaHolder.folders,
                 key = { _, folder -> folder.path },
