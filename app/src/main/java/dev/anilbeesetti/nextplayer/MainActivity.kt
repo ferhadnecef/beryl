@@ -80,6 +80,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.ui.MiniPlayer
 import dev.anilbeesetti.nextplayer.feature.player.ui.MiniPlayerFullOverlay
+import dev.anilbeesetti.nextplayer.feature.player.ui.ProvideAudioPlaybackController
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationBar
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationRail
 import dev.anilbeesetti.nextplayer.navigation.TopLevelDestination
@@ -343,7 +344,8 @@ fun NavigationLayout(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    ProvideAudioPlaybackController {
+        Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             modifier = modifier,
             bottomBar = {
@@ -450,6 +452,7 @@ fun NavigationLayout(
             visible = showFullAudioPlayer,
             onDismiss = { showFullAudioPlayer = false },
         )
+    }
     }
 }
 

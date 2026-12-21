@@ -34,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -54,6 +56,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.LocalLiquidGlass
@@ -62,17 +65,117 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.isAudioOnlyPlayback
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberMediaController
 import dev.anilbeesetti.nextplayer.feature.player.utils.PlayerApi
 
+val LocalAudioPlaybackController = compositionLocalOf<MediaController?> { null }
+
+@OptIn(UnstableApi::class)
+@Composable
+fun ProvideAudioPlaybackController(
+    content: @Composable () -> Unit,
+) {
+    val controller = rememberMediaController(clearSurfaceOnRelease = false)
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalAudioPlaybackController provides controller,
+        content = content,
+    )
+}
+
 data class MiniAudioTrack(
     val uri: Uri,
     val title: String,
     val artist: String,
 )
 
+private data class MiniAudioState(
+    val isActive: Boolean = false,
+    val title: String = "",
+    val artist: String = "",
+    val isPlaying: Boolean = false,
+    val artworkBitmap: ImageBitmap? = null,
+    val hasNext: Boolean = false,
+)
+
+@OptIn(UnstableApi::class)
+@Composable
+private fun rememberMiniAudioState(
+    controller: MediaController?,
+    onInactive: () -> Unit = {},
+): MiniAudioState {
+    var title by remember { mutableStateOf("") }
+    var artist by remember { mutableStateOf("") }
+    var isPlaying by remember { mutableStateOf(false) }
+    var isActive by remember { mutableStateOf(false) }
+    var artworkBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var hasNext by remember { mutableStateOf(false) }
+    var updateTick by remember { mutableIntStateOf(0) }
+
+    DisposableEffect(controller) {
+        if (controller == null) {
+            isActive = false
+            return@DisposableEffect onDispose {}
+        }
+
+        fun syncState() {
+            val item = controller.currentMediaItem
+            val active = item != null &&
+                controller.playbackState != Player.STATE_IDLE &&
+                controller.playbackState != Player.STATE_ENDED &&
+                controller.isAudioOnlyPlayback()
+            isActive = active
+            if (active) {
+                val meta = controller.mediaMetadata
+                title = meta.title?.toString()?.takeIf { it.isNotBlank() }
+                    ?: item?.localConfiguration?.uri?.lastPathSegment.orEmpty()
+                artist = meta.artist?.toString().orEmpty()
+                isPlaying = controller.isPlaying
+                artworkBytes = meta.artworkData
+                hasNext = controller.hasNextMediaItem()
+                updateTick++
+            } else {
+                onInactive()
+            }
+        }
+
+        syncState()
+        val listener = object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) {
+                if (events.containsAny(
+                        Player.EVENT_MEDIA_ITEM_TRANSITION,
+                        Player.EVENT_IS_PLAYING_CHANGED,
+                        Player.EVENT_PLAYBACK_STATE_CHANGED,
+                        Player.EVENT_MEDIA_METADATA_CHANGED,
+                        Player.EVENT_TRACKS_CHANGED,
+                        Player.EVENT_TIMELINE_CHANGED,
+                    )
+                ) {
+                    syncState()
+                }
+            }
+        }
+        controller.addListener(listener)
+        onDispose { controller.removeListener(listener) }
+    }
+
+    val artworkBitmap = remember(artworkBytes, updateTick) {
+        artworkBytes?.let { bytes ->
+            runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()
+        }
+    }
+
+    return MiniAudioState(
+        isActive = isActive,
+        title = title,
+        artist = artist,
+        isPlaying = isPlaying,
+        artworkBitmap = artworkBitmap,
+        hasNext = hasNext,
+    )
+}
+
 @OptIn(UnstableApi::class)
 @Composable
 fun rememberAudioQueuePlayer(): (List<MiniAudioTrack>, Int) -> Unit {
     val context = LocalContext.current
-    val controller = rememberMediaController(clearSurfaceOnRelease = false)
+    val controller = LocalAudioPlaybackController.current ?: rememberMediaController(clearSurfaceOnRelease = false)
 
     return remember(controller, context) {
         fn@{ tracks, startIndex ->
@@ -115,74 +218,12 @@ fun MiniPlayer(
     modifier: Modifier = Modifier,
     onOpenFullPlayer: () -> Unit = {},
 ) {
-    val context = LocalContext.current
-    val controller = rememberMediaController(clearSurfaceOnRelease = false)
-
-    var title by remember { mutableStateOf("") }
-    var artist by remember { mutableStateOf("") }
-    var isPlaying by remember { mutableStateOf(false) }
-    var isVisible by remember { mutableStateOf(false) }
-    var artworkBytes by remember { mutableStateOf<ByteArray?>(null) }
-    var hasNext by remember { mutableStateOf(false) }
-    var updateTick by remember { mutableIntStateOf(0) }
-
-    DisposableEffect(controller) {
-        if (controller == null) {
-            isVisible = false
-            return@DisposableEffect onDispose {}
-        }
-
-        fun syncState() {
-            val item = controller.currentMediaItem
-            val active = item != null &&
-                controller.playbackState != Player.STATE_IDLE &&
-                controller.playbackState != Player.STATE_ENDED &&
-                controller.isAudioOnlyPlayback()
-            isVisible = active
-            if (active) {
-                val meta = controller.mediaMetadata
-                title = meta.title?.toString()?.takeIf { it.isNotBlank() }
-                    ?: item?.localConfiguration?.uri?.lastPathSegment.orEmpty()
-                artist = meta.artist?.toString().orEmpty()
-                isPlaying = controller.isPlaying
-                artworkBytes = meta.artworkData
-                hasNext = controller.hasNextMediaItem()
-                updateTick++
-            }
-        }
-
-        syncState()
-        val listener = object : Player.Listener {
-            override fun onEvents(player: Player, events: Player.Events) {
-                if (events.containsAny(
-                        Player.EVENT_MEDIA_ITEM_TRANSITION,
-                        Player.EVENT_IS_PLAYING_CHANGED,
-                        Player.EVENT_PLAYBACK_STATE_CHANGED,
-                        Player.EVENT_MEDIA_METADATA_CHANGED,
-                        Player.EVENT_TRACKS_CHANGED,
-                        Player.EVENT_TIMELINE_CHANGED,
-                    )
-                ) {
-                    syncState()
-                }
-            }
-        }
-        controller.addListener(listener)
-        onDispose {
-            controller.removeListener(listener)
-        }
-    }
-
-    val artworkBitmap = remember(artworkBytes, updateTick) {
-        artworkBytes?.let { bytes ->
-            runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()
-        }
-    }
-
+    val controller = LocalAudioPlaybackController.current
+    val audioState = rememberMiniAudioState(controller)
     val isGlass = LocalLiquidGlass.current
 
     AnimatedVisibility(
-        visible = isVisible && controller != null,
+        visible = audioState.isActive && controller != null,
         enter = fadeIn() + slideInVertically { it / 2 },
         exit = fadeOut() + slideOutVertically { it / 2 },
         modifier = modifier,
@@ -223,9 +264,9 @@ fun MiniPlayer(
                         .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (artworkBitmap != null) {
+                    if (audioState.artworkBitmap != null) {
                         Image(
-                            bitmap = artworkBitmap,
+                            bitmap = audioState.artworkBitmap,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.size(40.dp),
@@ -242,14 +283,14 @@ fun MiniPlayer(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = title.ifBlank { "Audio" },
+                        text = audioState.title.ifBlank { "Audio" },
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (artist.isNotBlank()) {
+                    if (audioState.artist.isNotBlank()) {
                         Text(
-                            text = artist,
+                            text = audioState.artist,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -268,7 +309,7 @@ fun MiniPlayer(
                 ) {
                     Icon(
                         painter = painterResource(
-                            if (isPlaying) coreUiR.drawable.ic_pause else coreUiR.drawable.ic_play,
+                            if (audioState.isPlaying) coreUiR.drawable.ic_pause else coreUiR.drawable.ic_play,
                         ),
                         contentDescription = stringResource(coreUiR.string.play_pause),
                         tint = MaterialTheme.colorScheme.primary,
@@ -276,7 +317,7 @@ fun MiniPlayer(
                     )
                 }
 
-                if (hasNext) {
+                if (audioState.hasNext) {
                     IconButton(
                         onClick = { controller?.seekToNext() },
                         modifier = Modifier.size(36.dp),
@@ -295,7 +336,6 @@ fun MiniPlayer(
                             it.stop()
                             it.clearMediaItems()
                         }
-                        isVisible = false
                     },
                     modifier = Modifier.size(32.dp),
                 ) {
@@ -316,66 +356,12 @@ fun MiniPlayerFullOverlay(
     visible: Boolean,
     onDismiss: () -> Unit,
 ) {
-    val controller = rememberMediaController(clearSurfaceOnRelease = false)
-    var title by remember { mutableStateOf("") }
-    var artist by remember { mutableStateOf("") }
-    var isPlaying by remember { mutableStateOf(false) }
-    var isActive by remember { mutableStateOf(false) }
-    var artworkBytes by remember { mutableStateOf<ByteArray?>(null) }
-    var updateTick by remember { mutableIntStateOf(0) }
-
-    DisposableEffect(controller) {
-        if (controller == null) {
-            isActive = false
-            return@DisposableEffect onDispose {}
-        }
-        fun syncState() {
-            val item = controller.currentMediaItem
-            val active = item != null &&
-                controller.playbackState != Player.STATE_IDLE &&
-                controller.playbackState != Player.STATE_ENDED &&
-                controller.isAudioOnlyPlayback()
-            isActive = active
-            if (active) {
-                val meta = controller.mediaMetadata
-                title = meta.title?.toString()?.takeIf { it.isNotBlank() }
-                    ?: item?.localConfiguration?.uri?.lastPathSegment.orEmpty()
-                artist = meta.artist?.toString().orEmpty()
-                isPlaying = controller.isPlaying
-                artworkBytes = meta.artworkData
-                updateTick++
-            } else {
-                onDismiss()
-            }
-        }
-        syncState()
-        val listener = object : Player.Listener {
-            override fun onEvents(player: Player, events: Player.Events) {
-                if (events.containsAny(
-                        Player.EVENT_MEDIA_ITEM_TRANSITION,
-                        Player.EVENT_IS_PLAYING_CHANGED,
-                        Player.EVENT_PLAYBACK_STATE_CHANGED,
-                        Player.EVENT_MEDIA_METADATA_CHANGED,
-                        Player.EVENT_TRACKS_CHANGED,
-                    )
-                ) {
-                    syncState()
-                }
-            }
-        }
-        controller.addListener(listener)
-        onDispose { controller.removeListener(listener) }
-    }
-
-    val artworkBitmap = remember(artworkBytes, updateTick) {
-        artworkBytes?.let { bytes ->
-            runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()
-        }
-    }
+    val controller = LocalAudioPlaybackController.current
+    val audioState = rememberMiniAudioState(controller, onInactive = onDismiss)
 
     val enterEasing = remember { CubicBezierEasing(0.22f, 1f, 0.36f, 1f) }
     AnimatedVisibility(
-        visible = visible && isActive && controller != null,
+        visible = visible && audioState.isActive && controller != null,
         enter = slideInVertically(
             animationSpec = tween(durationMillis = 380, easing = enterEasing),
         ) { it / 4 } +
@@ -396,10 +382,10 @@ fun MiniPlayerFullOverlay(
         controller?.let {
             NowPlayingAudioSheet(
                 controller = it,
-                title = title,
-                artist = artist,
-                artworkBitmap = artworkBitmap,
-                isPlaying = isPlaying,
+                title = audioState.title,
+                artist = audioState.artist,
+                artworkBitmap = audioState.artworkBitmap,
+                isPlaying = audioState.isPlaying,
                 onDismiss = onDismiss,
             )
         }
