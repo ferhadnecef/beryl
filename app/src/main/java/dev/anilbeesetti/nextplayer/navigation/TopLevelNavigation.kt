@@ -511,10 +511,12 @@ fun NextNavigationBar(
                     )
 
                     fabState?.let { fab ->
+                        val currentOnClick by androidx.compose.runtime.rememberUpdatedState(fab.onClick)
                         androidx.compose.material3.Surface(
-                            onClick = fab.onClick,
+                            onClick = { currentOnClick() },
                             modifier = Modifier
-                                .size(fabSize)
+                                .width(48.dp)
+                                .height(fabSize)
                                 .testTag(tag = "top_level_fab")
                                 .focusRequester(focusRequester = fabFocusRequester)
                                 .tvFocusRing(shape = CircleShape)
@@ -527,45 +529,46 @@ fun NextNavigationBar(
                                 },
                             shape = CircleShape,
                             shadowElevation = 0.dp,
-                            color = if (isGlass) Color(0x14FFFFFF) else MaterialTheme.colorScheme.surfaceContainerHighest,
-                            contentColor = if (isGlass) Color.White else MaterialTheme.colorScheme.onSurface,
+                            color = Color.Transparent,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 AnimatedContent(
-                                    targetState = fab,
+                                    targetState = fab.icon,
                                     transitionSpec = {
                                         fadeIn(
                                             animationSpec = tween(
-                                                durationMillis = 250,
+                                                durationMillis = 180,
                                                 easing = FastOutSlowInEasing,
                                             ),
                                         ) +
                                             scaleIn(
                                                 animationSpec = tween(
-                                                    durationMillis = 250,
+                                                    durationMillis = 180,
                                                     easing = FastOutSlowInEasing,
                                                 ),
-                                                initialScale = 0.25f,
+                                                initialScale = 0.88f,
                                             ) togetherWith
                                             fadeOut(
                                                 animationSpec = tween(
-                                                    durationMillis = 250,
+                                                    durationMillis = 150,
                                                     easing = FastOutSlowInEasing,
                                                 ),
                                             ) +
                                             scaleOut(
                                                 animationSpec = tween(
-                                                    durationMillis = 250,
+                                                    durationMillis = 150,
                                                     easing = FastOutSlowInEasing,
                                                 ),
-                                                targetScale = 0.25f,
+                                                targetScale = 0.88f,
                                             )
                                     },
                                     label = "fab_icon_swap",
-                                ) { currentFab ->
+                                ) { icon ->
                                     Icon(
-                                        imageVector = currentFab.icon,
+                                        imageVector = icon,
                                         contentDescription = null,
+                                        modifier = Modifier.size(21.dp),
                                     )
                                 }
                             }
