@@ -52,6 +52,7 @@ import dev.anilbeesetti.nextplayer.feature.player.service.decoderServiceState
 import dev.anilbeesetti.nextplayer.feature.player.service.retainPlaybackUriPermissions
 import dev.anilbeesetti.nextplayer.feature.player.service.setAudioDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.setDolbyVisionConversion
+import dev.anilbeesetti.nextplayer.feature.player.extensions.isAudioOnlyPlayback
 import dev.anilbeesetti.nextplayer.feature.player.service.setHdrEnabled
 import dev.anilbeesetti.nextplayer.feature.player.service.setPlaybackDisplay
 import dev.anilbeesetti.nextplayer.feature.player.service.setVideoDecoderMode
@@ -467,7 +468,9 @@ class PlayerActivity : ComponentActivity() {
             viewModel.onAction(PlayerAction.UpdatePlayWhenReady(playWhenReady))
             removeListener(playbackStateListener)
             val shouldPlayInBackground =
-                playInBackground || (playerApi.sticky ?: playerPreferences.autoBackgroundPlay)
+                playInBackground ||
+                    isAudioOnlyPlayback() ||
+                    (playerApi.sticky ?: playerPreferences.autoBackgroundPlay)
             if (subtitleFileSuspendLauncher.isAwaitingResult ||
                 audioFileSuspendLauncher.isAwaitingResult ||
                 !shouldPlayInBackground

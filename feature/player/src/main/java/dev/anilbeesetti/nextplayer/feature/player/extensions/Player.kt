@@ -133,3 +133,22 @@ fun Player.setIsScrubbingModeEnabled(enabled: Boolean) {
         is ExoPlayer -> this.isScrubbingModeEnabled = enabled
     }
 }
+
+private val AUDIO_URI_EXTENSIONS = setOf(
+    ".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".wav", ".wma", ".mka", ".amr", ".mid", ".midi",
+)
+
+/** Returns true when the current playback has no video track or is an audio-only source. */
+fun Player.isAudioOnlyPlayback(): Boolean {
+    if (currentTracks.groups.isNotEmpty()) {
+        val hasSelectedVideo = currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)
+        if (hasSelectedVideo) return false
+        return currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO) ||
+            videoSize.width == 0 ||
+            videoSize.height == 0
+    }
+    val localConfig = currentMediaItem?.localConfiguration
+    if (localConfig?.mimeType?.startsWith("audio/") == true) return true
+    val uriStr = localConfig?.uri?.toString()?.lowercase()?.substringBefore('?') ?: return false
+    return uriStr.contains("/audio/") || AUDIO_URI_EXTENSIONS.any { uriStr.endsWith(it) }
+}

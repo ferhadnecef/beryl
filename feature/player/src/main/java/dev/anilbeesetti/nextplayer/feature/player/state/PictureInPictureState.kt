@@ -38,6 +38,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.listen
 import dev.anilbeesetti.nextplayer.core.common.extensions.isPipFeatureSupported
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
+import dev.anilbeesetti.nextplayer.feature.player.extensions.isAudioOnlyPlayback
 
 @Composable
 fun rememberPictureInPictureState(
@@ -101,6 +102,12 @@ class PictureInPictureState(
     var isInPictureInPictureMode: Boolean by mutableStateOf(value = false)
         private set
 
+    var isAudioOnly: Boolean by mutableStateOf(value = player.isAudioOnlyPlayback())
+        private set
+
+    val canEnterPictureInPicture: Boolean
+        get() = isPipSupported && !isAudioOnly
+
     private val pictureInPicture: VideoPlaybackPictureInPicture? = if (isPipSupported) {
         VideoPlaybackPictureInPicture(
             provider = activity,
@@ -142,7 +149,7 @@ class PictureInPictureState(
 
     fun enterPictureInPictureMode(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
-        if (pictureInPicture == null || isInPictureInPictureMode) return false
+        if (pictureInPicture == null || isInPictureInPictureMode || player.isAudioOnlyPlayback()) return false
         return runCatching {
             // The platform keeps the applied params without requiring auto-enter to be enabled.
             activity.enterPictureInPictureMode(PictureInPictureParams.Builder().build())
@@ -208,11 +215,19 @@ class PictureInPictureState(
         }
 
     suspend fun observe() {
+        isAudioOnly = player.isAudioOnlyPlayback()
         updatePictureInPictureActions()
         applyPictureInPictureParams()
 
         player.listen { events ->
-            if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) {
+            if (events.containsAny(
+                    Player.EVENT_IS_PLAYING_CHANGED,
+                    Player.EVENT_TRACKS_CHANGED,
+                    Player.EVENT_MEDIA_ITEM_TRANSITION,
+                    Player.EVENT_PLAYBACK_STATE_CHANGED,
+                )
+            ) {
+                isAudioOnly = player.isAudioOnlyPlayback()
                 updatePictureInPictureActions()
                 applyPictureInPictureParams()
             }
@@ -274,7 +289,7 @@ class PictureInPictureState(
         PictureInPictureParamsCompat.Builder().apply {
             setActions(actions = actions)
             setSeamlessResizeEnabled(seamlessResizeEnabled = true)
-            setEnabled(enabled = autoEnter && player.isPlaying)
+            setEnabled(enabled = autoEnter && player.isPlaying && !isAudioOnly)
             aspectRatio?.let { setAspectRatio(aspectRatio = it) }
             sourceRectHint?.let { setSourceRectHint(sourceRectHint = it) }
         }.build()
