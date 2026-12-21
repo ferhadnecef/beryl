@@ -459,7 +459,7 @@ private fun PlaylistRow(
 ) {
     var menuExpanded by rememberSaveable { mutableStateOf(value = false) }
     val videoCount = pluralStringResource(
-        R.plurals.playlist_video_count,
+        R.plurals.playlist_item_count,
         playlist.itemCount,
         playlist.itemCount,
     )

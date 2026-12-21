@@ -16,8 +16,12 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.height
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -474,11 +478,12 @@ fun NextNavigationBar(
         contentAlignment = Alignment.BottomCenter,
     ) {
         val isGlass = LocalLiquidGlass.current
-        val fabSize by animateDpAsState(
-            targetValue = if (isCompact) 44.dp else 52.dp,
-            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-            label = "fab_size",
+        val collapseProgress by animateFloatAsState(
+            targetValue = if (isCompact) 1f else 0f,
+            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+            label = "nav_collapse",
         )
+        val fabSize = lerp(52.dp, 42.dp, collapseProgress)
         if (!showFabOnly) {
             Box(
                 modifier = Modifier
@@ -497,7 +502,7 @@ fun NextNavigationBar(
                         isSelected = { it.route == state.topLevelRoute },
                         onDestinationClick = { state.switchTo(it.route) },
                         embedded = true,
-                        isCompact = isCompact,
+                        collapseProgress = collapseProgress,
                     )
 
                     fabState?.let { fab ->
@@ -637,20 +642,14 @@ fun NavigationView(
     isSelected: (TopLevelDestination) -> Boolean,
     onDestinationClick: (TopLevelDestination) -> Unit,
     embedded: Boolean = false,
-    isCompact: Boolean = false,
+    collapseProgress: Float = 0f,
 ) {
-    val animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Rect>()
-    val boundsTransform = remember { BoundsTransform { _, _ -> animationSpec } }
-    val itemVerticalPadding by animateDpAsState(
-        targetValue = if (isCompact) 10.dp else 8.dp,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "nav_item_vpad",
-    )
-    val itemHorizontalPadding by animateDpAsState(
-        targetValue = if (isCompact) 16.dp else 14.dp,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "nav_item_hpad",
-    )
+    val tabAnimationSpec = tween<Rect>(durationMillis = 240, easing = FastOutSlowInEasing)
+    val boundsTransform = remember { BoundsTransform { _, _ -> tabAnimationSpec } }
+    val itemHeight = lerp(52.dp, 42.dp, collapseProgress)
+    val itemHorizontalPadding = lerp(11.dp, 14.dp, collapseProgress)
+    val labelHeight = lerp(14.dp, 0.dp, collapseProgress)
+    val labelAlpha = (1f - collapseProgress * 1.4f).coerceIn(0f, 1f)
 
     val isGlass = LocalLiquidGlass.current
     Box(
@@ -677,7 +676,7 @@ fun NavigationView(
                                     boundsTransform = boundsTransform,
                                 )
                                 .graphicsLayer(
-                                    shadowElevation = with(LocalDensity.current) { 8.dp.toPx() },
+                                    shadowElevation = with(LocalDensity.current) { 6.dp.toPx() },
                                     shape = CircleShape,
                                 )
                                 .clip(shape = CircleShape)
@@ -702,6 +701,7 @@ fun NavigationView(
                         }
                         Column(
                             Modifier
+                                .height(itemHeight)
                                 .tvFocusRing(shape = RoundedCornerShape(99.dp))
                                 .clip(shape = CircleShape)
                                 .selectable(
@@ -711,12 +711,9 @@ fun NavigationView(
                                     indication = null,
                                     interactionSource = null,
                                 )
-                                .padding(
-                                    horizontal = itemHorizontalPadding,
-                                    vertical = itemVerticalPadding,
-                                ),
+                                .padding(horizontal = itemHorizontalPadding),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalArrangement = Arrangement.Center,
                         ) {
                             CompositionLocalProvider(
                                 value = LocalContentColor provides if (isSelected) {
@@ -728,20 +725,26 @@ fun NavigationView(
                                 Icon(
                                     imageVector = destination.icon,
                                     contentDescription = stringResource(destination.labelRes),
-                                    modifier = Modifier.size(22.dp),
+                                    modifier = Modifier.size(21.dp),
                                 )
-                                AnimatedVisibility(
-                                    visible = !isCompact,
-                                    enter = fadeIn(tween(180)) + expandVertically(tween(200)),
-                                    exit = fadeOut(tween(150)) + shrinkVertically(tween(200)),
-                                ) {
-                                    Text(
-                                        text = stringResource(destination.labelRes),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
+                                if (labelHeight > 0.5.dp) {
+                                    Box(
+                                        modifier = Modifier
+                                            .height(labelHeight)
+                                            .graphicsLayer { alpha = labelAlpha },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = stringResource(destination.labelRes),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 10.sp,
+                                                lineHeight = 12.sp,
+                                            ),
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
                                 }
                             }
                         }

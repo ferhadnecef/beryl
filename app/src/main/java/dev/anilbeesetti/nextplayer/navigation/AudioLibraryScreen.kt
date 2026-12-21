@@ -11,8 +11,13 @@ import android.provider.MediaStore
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,10 +27,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -284,6 +293,12 @@ fun AudioLibraryScreen(
                     }.thenBy { it.key.lowercase() },
                 )
             }
+            val density = LocalDensity.current
+            val pinRevealPx = with(density) { 64.dp.toPx() }
+            val pinThresholdPx = with(density) { 32.dp.toPx() }
+            val playlistTriggerPx = with(density) { 52.dp.toPx() }
+            val maxLeftPx = with(density) { 88.dp.toPx() }
+
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 96.dp),
@@ -291,103 +306,162 @@ fun AudioLibraryScreen(
             ) {
                 items(folders, key = { it.key }) { (folderName, itemsInFolder) ->
                     val isPinned = folderName in pinnedFolders
-                    Surface(
+                    val offsetX = remember(folderName) { Animatable(0f) }
+
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable { selectedFolder = folderName },
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shape = RoundedCornerShape(16.dp),
+                            .clip(RoundedCornerShape(16.dp)),
                     ) {
-                        Row(
-                            modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
+                        if (offsetX.value > 2f) {
                             Box(
                                 modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (isPinned) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.primaryContainer
-                                        },
-                                    ),
-                                contentAlignment = Alignment.Center,
+                                    .matchParentSize()
+                                    .padding(start = 8.dp),
+                                contentAlignment = Alignment.CenterStart,
                             ) {
-                                Icon(
-                                    imageVector = NextIcons.Folder,
-                                    contentDescription = null,
-                                    tint = if (isPinned) {
-                                        MaterialTheme.colorScheme.onPrimary
-                                    } else {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                IconButton(
+                                    onClick = {
+                                        scope.launch {
+                                            preferencesRepository.updateApplicationPreferences { prefs ->
+                                                val updated = if (isPinned) {
+                                                    prefs.pinnedAudioFolders - folderName
+                                                } else {
+                                                    prefs.pinnedAudioFolders + folderName
+                                                }
+                                                prefs.copy(pinnedAudioFolders = updated)
+                                            }
+                                            offsetX.animateTo(0f, tween(200))
+                                        }
                                     },
-                                )
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primaryContainer),
+                                ) {
+                                    Icon(
+                                        imageVector = NextIcons.Pin,
+                                        contentDescription = stringResource(
+                                            if (isPinned) R.string.unpin_folder else R.string.pin_folder,
+                                        ),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
                             }
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = folderName,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = if (isPinned) {
-                                        "${itemsInFolder.size} · ${stringResource(R.string.pinned)}"
-                                    } else {
-                                        "${itemsInFolder.size}"
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (isPinned) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                )
-                            }
-                            IconButton(
-                                onClick = { pendingPlaylistTracks = itemsInFolder },
+                        } else if (offsetX.value < -2f) {
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .padding(end = 16.dp),
+                                contentAlignment = Alignment.CenterEnd,
                             ) {
                                 Icon(
                                     imageVector = NextIcons.PlaylistAdd,
                                     contentDescription = stringResource(R.string.add_to_playlist),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = MaterialTheme.colorScheme.primary,
                                 )
                             }
-                            IconButton(
-                                onClick = {
-                                    scope.launch {
-                                        preferencesRepository.updateApplicationPreferences { prefs ->
-                                            val updated = if (isPinned) {
-                                                prefs.pinnedAudioFolders - folderName
-                                            } else {
-                                                prefs.pinnedAudioFolders + folderName
-                                            }
-                                            prefs.copy(pinnedAudioFolders = updated)
+                        }
+
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .offset { IntOffset(offsetX.value.roundToInt(), 0) }
+                                .draggable(
+                                    orientation = Orientation.Horizontal,
+                                    state = rememberDraggableState { delta ->
+                                        scope.launch {
+                                            val next = (offsetX.value + delta).coerceIn(-maxLeftPx, pinRevealPx)
+                                            offsetX.snapTo(next)
                                         }
-                                    }
-                                },
-                            ) {
-                                Icon(
-                                    imageVector = NextIcons.Pin,
-                                    contentDescription = stringResource(
-                                        if (isPinned) R.string.unpin_folder else R.string.pin_folder,
-                                    ),
-                                    tint = if (isPinned) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    onDragStopped = {
+                                        scope.launch {
+                                            when {
+                                                offsetX.value >= pinThresholdPx -> {
+                                                    offsetX.animateTo(pinRevealPx, tween(180))
+                                                }
+                                                offsetX.value <= -playlistTriggerPx -> {
+                                                    pendingPlaylistTracks = itemsInFolder
+                                                    offsetX.animateTo(0f, tween(200))
+                                                }
+                                                else -> {
+                                                    offsetX.animateTo(0f, tween(180))
+                                                }
+                                            }
+                                        }
                                     },
                                 )
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable {
+                                    if (offsetX.value != 0f) {
+                                        scope.launch { offsetX.animateTo(0f, tween(180)) }
+                                    } else {
+                                        selectedFolder = folderName
+                                    }
+                                },
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            shape = RoundedCornerShape(16.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(42.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (isPinned) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.primaryContainer
+                                            },
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = NextIcons.Folder,
+                                        contentDescription = null,
+                                        tint = if (isPinned) {
+                                            MaterialTheme.colorScheme.onPrimary
+                                        } else {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        },
+                                    )
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = folderName,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = if (isPinned) {
+                                            "${itemsInFolder.size} · ${stringResource(R.string.pinned)}"
+                                        } else {
+                                            "${itemsInFolder.size}"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (isPinned) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
         } else {
+            val density = LocalDensity.current
+            val playlistTriggerPx = with(density) { 52.dp.toPx() }
+            val maxLeftPx = with(density) { 88.dp.toPx() }
+
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 96.dp),
@@ -395,60 +469,92 @@ fun AudioLibraryScreen(
             ) {
                 items(filtered.indices.toList(), key = { filtered[it].uri.toString() }) { idx ->
                     val track = filtered[idx]
-                    Surface(
+                    val offsetX = remember(track.uri.toString()) { Animatable(0f) }
+
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable { onPlayTracks(filtered, idx) },
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shape = RoundedCornerShape(16.dp),
+                            .clip(RoundedCornerShape(16.dp)),
                     ) {
-                        Row(
-                            modifier = Modifier.padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
+                        if (offsetX.value < -2f) {
                             Box(
                                 modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primaryContainer),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = NextIcons.Audio,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                )
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = track.title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = "${track.artist} · ${track.folder}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = formatAudioDuration(track.durationMs),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            IconButton(
-                                onClick = { pendingPlaylistTracks = listOf(track) },
+                                    .matchParentSize()
+                                    .padding(end = 16.dp),
+                                contentAlignment = Alignment.CenterEnd,
                             ) {
                                 Icon(
                                     imageVector = NextIcons.PlaylistAdd,
                                     contentDescription = stringResource(R.string.add_to_playlist),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .offset { IntOffset(offsetX.value.roundToInt(), 0) }
+                                .draggable(
+                                    orientation = Orientation.Horizontal,
+                                    state = rememberDraggableState { delta ->
+                                        scope.launch {
+                                            val next = (offsetX.value + delta).coerceIn(-maxLeftPx, 0f)
+                                            offsetX.snapTo(next)
+                                        }
+                                    },
+                                    onDragStopped = {
+                                        scope.launch {
+                                            if (offsetX.value <= -playlistTriggerPx) {
+                                                pendingPlaylistTracks = listOf(track)
+                                            }
+                                            offsetX.animateTo(0f, tween(200))
+                                        }
+                                    },
+                                )
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable { onPlayTracks(filtered, idx) },
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            shape = RoundedCornerShape(16.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(42.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primaryContainer),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = NextIcons.Audio,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = track.title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "${track.artist} · ${track.folder}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = formatAudioDuration(track.durationMs),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
                                 )
                             }
                         }
@@ -488,12 +594,19 @@ fun AudioLibraryScreen(
                                 pendingPlaylistTracks = emptyList()
                                 newPlaylistName = ""
                                 scope.launch {
-                                    val playlistId = playlistRepository.create(name = name)
-                                    playlistRepository.addAudioItems(
-                                        playlistId = playlistId,
-                                        items = items.map { it.uri.toString() to "${it.title} — ${it.artist}" },
-                                    )
-                                    Toast.makeText(context, addedMessage, Toast.LENGTH_SHORT).show()
+                                    runCatching {
+                                        withContext(Dispatchers.IO) {
+                                            val playlistId = playlistRepository.create(name = name)
+                                            playlistRepository.addAudioItems(
+                                                playlistId = playlistId,
+                                                items = items.map { it.uri.toString() to "${it.title} — ${it.artist}" },
+                                            )
+                                        }
+                                    }.onSuccess {
+                                        Toast.makeText(context, addedMessage, Toast.LENGTH_SHORT).show()
+                                    }.onFailure { err ->
+                                        Toast.makeText(context, err.message ?: "Error", Toast.LENGTH_SHORT).show()
+                                    }
                                 }
                             },
                         ) {
@@ -523,11 +636,18 @@ fun AudioLibraryScreen(
                                             pendingPlaylistTracks = emptyList()
                                             newPlaylistName = ""
                                             scope.launch {
-                                                playlistRepository.addAudioItems(
-                                                    playlistId = playlist.id,
-                                                    items = items.map { it.uri.toString() to "${it.title} — ${it.artist}" },
-                                                )
-                                                Toast.makeText(context, addedMessage, Toast.LENGTH_SHORT).show()
+                                                runCatching {
+                                                    withContext(Dispatchers.IO) {
+                                                        playlistRepository.addAudioItems(
+                                                            playlistId = playlist.id,
+                                                            items = items.map { it.uri.toString() to "${it.title} — ${it.artist}" },
+                                                        )
+                                                    }
+                                                }.onSuccess {
+                                                    Toast.makeText(context, addedMessage, Toast.LENGTH_SHORT).show()
+                                                }.onFailure { err ->
+                                                    Toast.makeText(context, err.message ?: "Error", Toast.LENGTH_SHORT).show()
+                                                }
                                             }
                                         },
                                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
