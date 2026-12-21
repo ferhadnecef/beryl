@@ -118,6 +118,7 @@ fun MiniPlayer(
     var isVisible by remember { mutableStateOf(false) }
     var artworkBytes by remember { mutableStateOf<ByteArray?>(null) }
     var hasNext by remember { mutableStateOf(false) }
+    var showFullAudioPlayer by remember { mutableStateOf(false) }
     var updateTick by remember { mutableIntStateOf(0) }
 
     DisposableEffect(controller) {
@@ -187,12 +188,7 @@ fun MiniPlayer(
                 .padding(horizontal = 16.dp, vertical = 6.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .clickable {
-                    val uri = controller?.currentMediaItem?.localConfiguration?.uri ?: return@clickable
-                    context.startActivity(
-                        Intent(context, PlayerActivity::class.java).apply {
-                            data = uri
-                        },
-                    )
+                    showFullAudioPlayer = true
                 },
             shape = RoundedCornerShape(24.dp),
             color = if (isGlass) {
@@ -294,6 +290,7 @@ fun MiniPlayer(
                             it.stop()
                             it.clearMediaItems()
                         }
+                        showFullAudioPlayer = false
                         isVisible = false
                     },
                     modifier = Modifier.size(32.dp),
@@ -306,5 +303,16 @@ fun MiniPlayer(
                 }
             }
         }
+    }
+
+    if (showFullAudioPlayer && isVisible && controller != null) {
+        NowPlayingAudioSheet(
+            controller = controller,
+            title = title,
+            artist = artist,
+            artworkBitmap = artworkBitmap,
+            isPlaying = isPlaying,
+            onDismiss = { showFullAudioPlayer = false },
+        )
     }
 }
