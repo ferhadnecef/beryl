@@ -3,6 +3,8 @@ package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -38,6 +40,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -58,7 +61,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import dev.anilbeesetti.nextplayer.core.ui.theme.LocalLiquidGlass
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -888,6 +894,33 @@ private fun PlaylistTargetDialog(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
+private fun CapsuleActionIcon(
+    imageVector: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isTv: Boolean = false,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = modifier
+            .size(44.dp)
+            .tvFocusRing(
+                isTv = isTv,
+                shape = CircleShape,
+            ),
+    ) {
+        Icon(
+            imageVector = imageVector,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(22.dp),
+            tint = tint,
+        )
+    }
+}
+
+@Composable
 private fun SelectionActionsSheet(
     modifier: Modifier = Modifier,
     show: Boolean,
@@ -908,102 +941,99 @@ private fun SelectionActionsSheet(
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
     val firstActionFocusRequester = remember { FocusRequester() }
+    val isGlass = LocalLiquidGlass.current
     AnimatedVisibility(
         modifier = modifier.windowInsetsPadding(
             WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal),
         ),
         visible = show,
-        enter = slideInVertically { it },
-        exit = slideOutVertically { it },
+        enter = fadeIn() + slideInVertically { it },
+        exit = fadeOut() + slideOutVertically { it },
     ) {
-        val shape = MaterialTheme.shapes.largeIncreased.copy(
-            bottomStart = ZeroCornerSize,
-            bottomEnd = ZeroCornerSize,
-        )
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
             Row(
                 modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .fillMaxWidth()
+                    .clip(shape = CircleShape)
                     .background(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        shape = shape,
+                        if (isGlass) Color(0xB80E161E) else MaterialTheme.colorScheme.surfaceContainerHigh,
                     )
-                    .clip(shape = shape)
                     .horizontalScroll(state = rememberScrollState())
                     .thenIf(condition = isTv) {
                         focusRestorer(fallback = firstActionFocusRequester).focusGroup()
                             .focusProperties { up = contentFocusRequester }
                     }
-                    .navigationBarsPadding()
-                    .padding(
-                        horizontal = 8.dp,
-                        vertical = 12.dp,
-                    ),
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                SelectionAction(
+                CapsuleActionIcon(
                     modifier = Modifier.thenIf(condition = isTv) {
                         focusRequester(focusRequester = firstActionFocusRequester)
                     },
                     isTv = isTv,
                     imageVector = NextIcons.Play,
-                    title = stringResource(R.string.play),
+                    contentDescription = stringResource(R.string.play),
                     onClick = onPlayAction,
                 )
-                SelectionAction(
+                CapsuleActionIcon(
                     isTv = isTv,
                     imageVector = NextIcons.PlaylistAdd,
-                    title = stringResource(R.string.add_to_playlist),
+                    contentDescription = stringResource(R.string.add_to_playlist),
                     onClick = onAddToPlaylistAction,
                 )
                 if (showRenameAction) {
-                    SelectionAction(
+                    CapsuleActionIcon(
                         isTv = isTv,
                         imageVector = NextIcons.Edit,
-                        title = stringResource(R.string.rename),
+                        contentDescription = stringResource(R.string.rename),
                         onClick = onRenameAction,
                     )
                 }
-                SelectionAction(
+                CapsuleActionIcon(
                     isTv = isTv,
                     imageVector = NextIcons.Share,
-                    title = stringResource(R.string.share),
+                    contentDescription = stringResource(R.string.share),
                     onClick = onShareAction,
                 )
-                SelectionAction(
+                CapsuleActionIcon(
                     isTv = isTv,
                     imageVector = NextIcons.Copy,
-                    title = stringResource(R.string.copy),
+                    contentDescription = stringResource(R.string.copy),
                     onClick = onCopyAction,
                 )
-                SelectionAction(
+                CapsuleActionIcon(
                     isTv = isTv,
                     imageVector = NextIcons.Move,
-                    title = stringResource(R.string.move),
+                    contentDescription = stringResource(R.string.move),
                     onClick = onMoveAction,
                 )
                 if (showInfoAction) {
-                    SelectionAction(
+                    CapsuleActionIcon(
                         isTv = isTv,
                         imageVector = NextIcons.Info,
-                        title = stringResource(id = R.string.info),
+                        contentDescription = stringResource(id = R.string.info),
                         onClick = onInfoAction,
                     )
                 }
                 if (showHideAction) {
-                    SelectionAction(
+                    CapsuleActionIcon(
                         isTv = isTv,
                         imageVector = NextIcons.HideSource,
-                        title = stringResource(id = R.string.hide),
+                        contentDescription = stringResource(id = R.string.hide),
                         onClick = onHideAction,
                     )
                 }
-                SelectionAction(
+                CapsuleActionIcon(
                     isTv = isTv,
                     imageVector = NextIcons.Delete,
-                    title = stringResource(id = R.string.delete),
+                    contentDescription = stringResource(id = R.string.delete),
+                    tint = MaterialTheme.colorScheme.error,
                     onClick = onDeleteAction,
                 )
             }
