@@ -198,6 +198,7 @@ private fun AppearancePreferencesScreenContent(
                             val required = tabName == "MEDIA" || tabName == "MORE"
                             val label = when (tabName) {
                                 "MEDIA" -> stringResource(R.string.home)
+                                "AUDIO" -> stringResource(R.string.audio)
                                 "PLAYLISTS" -> stringResource(R.string.playlists)
                                 "NETWORK" -> stringResource(R.string.network)
                                 "MORE" -> stringResource(R.string.more)

@@ -44,6 +44,6 @@ data class ApplicationPreferences(
 
     companion object {
         const val DEFAULT_THUMBNAIL_FRAME_POSITION = 0.33f
-        val DEFAULT_TAB_ORDER = listOf("MEDIA", "PLAYLISTS", "NETWORK", "MORE")
+        val DEFAULT_TAB_ORDER = listOf("MEDIA", "AUDIO", "PLAYLISTS", "NETWORK", "MORE")
     }
 }
