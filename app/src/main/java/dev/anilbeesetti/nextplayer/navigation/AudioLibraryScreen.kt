@@ -888,7 +888,7 @@ fun AudioLibraryScreen(
             },
             confirmButton = {
                 TextButton(onClick = { infoTrack = null }) {
-                    Text(stringResource(R.string.ok))
+                    Text(stringResource(android.R.string.ok))
                 }
             },
         )
