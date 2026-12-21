@@ -4,9 +4,13 @@ import android.content.Context
 import android.media.AudioManager
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -43,18 +48,23 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -62,7 +72,9 @@ import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.LocalLiquidGlass
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -131,8 +143,20 @@ fun NowPlayingAudioSheet(
 
     BackHandler(onBack = onDismiss)
 
+    val scope = rememberCoroutineScope()
+    val dragOffset = remember { Animatable(0f) }
+    val dismissThresholdPx = with(LocalDensity.current) { 110.dp.toPx() }
+
     Surface(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .offset { IntOffset(0, dragOffset.value.roundToInt()) }
+            .graphicsLayer {
+                val p = (dragOffset.value / 1000f).coerceIn(0f, 0.35f)
+                scaleX = 1f - p * 0.14f
+                scaleY = 1f - p * 0.14f
+                alpha = 1f - p
+            },
         color = if (isGlass) Color(0xF5070D0A) else MaterialTheme.colorScheme.background,
     ) {
             Column(
@@ -143,65 +167,109 @@ fun NowPlayingAudioSheet(
                     .padding(horizontal = 24.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // Top Bar
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    IconButton(onClick = onDismiss) {
-                        Icon(
-                            imageVector = NextIcons.ArrowDownward,
-                            contentDescription = null,
-                        )
-                    }
-                    Text(
-                        text = stringResource(coreUiR.string.audio),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    IconButton(onClick = { showInfo = true }) {
-                        Icon(
-                            imageVector = NextIcons.Info,
-                            contentDescription = null,
-                        )
-                    }
-                }
-
-                Spacer(Modifier.weight(0.6f))
-
-                // Artwork Card
-                Box(
+                // Swipe-down area (Top Bar + Artwork)
+                Column(
                     modifier = Modifier
-                        .size(230.dp)
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(
-                            if (isGlass) {
-                                Color(0xFF0E1A15)
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            },
-                        ),
-                    contentAlignment = Alignment.Center,
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .pointerInput(Unit) {
+                            detectVerticalDragGestures(
+                                onDragEnd = {
+                                    scope.launch {
+                                        if (dragOffset.value > dismissThresholdPx) {
+                                            onDismiss()
+                                        } else {
+                                            dragOffset.animateTo(
+                                                targetValue = 0f,
+                                                animationSpec = spring(
+                                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                                    stiffness = Spring.StiffnessMediumLow,
+                                                ),
+                                            )
+                                        }
+                                    }
+                                },
+                                onDragCancel = {
+                                    scope.launch { dragOffset.animateTo(0f) }
+                                },
+                                onVerticalDrag = { _, dragAmount ->
+                                    scope.launch {
+                                        val next = (dragOffset.value + dragAmount).coerceAtLeast(0f)
+                                        dragOffset.snapTo(next)
+                                    }
+                                },
+                            )
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    if (artworkBitmap != null) {
-                        Image(
-                            bitmap = artworkBitmap,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 2.dp, bottom = 6.dp)
+                            .width(38.dp)
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
+                    )
+                    // Top Bar
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        IconButton(onClick = onDismiss) {
+                            Icon(
+                                imageVector = NextIcons.ArrowDownward,
+                                contentDescription = null,
+                            )
+                        }
+                        Text(
+                            text = stringResource(coreUiR.string.audio),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    } else {
-                        Icon(
-                            imageVector = NextIcons.Audio,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(76.dp),
-                        )
+                        IconButton(onClick = { showInfo = true }) {
+                            Icon(
+                                imageVector = NextIcons.Info,
+                                contentDescription = null,
+                            )
+                        }
                     }
-                }
 
-                Spacer(Modifier.weight(0.6f))
+                    Spacer(Modifier.weight(0.5f))
+
+                    // Artwork Card
+                    Box(
+                        modifier = Modifier
+                            .size(230.dp)
+                            .clip(RoundedCornerShape(28.dp))
+                            .background(
+                                if (isGlass) {
+                                    Color(0xFF0E1A15)
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (artworkBitmap != null) {
+                            Image(
+                                bitmap = artworkBitmap,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            Icon(
+                                imageVector = NextIcons.Audio,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(76.dp),
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.weight(0.5f))
+                }
 
                 // Title & Artist & Track Meta
                 Column(modifier = Modifier.fillMaxWidth()) {
