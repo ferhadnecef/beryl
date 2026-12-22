@@ -10,7 +10,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="GPL-3.0"></a>
 </p>
 
-### 🌿 Vireon — Media Player (Emerald Edition)
+### 🌿 Beryl — Media Player (Emerald Edition)
 
 Современный медиаплеер для Android (`com.ferhad.media`) на базе **Media3 + FFmpeg (NextLib)** (форк **Next Player**).
 

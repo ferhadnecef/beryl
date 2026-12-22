@@ -28,7 +28,7 @@ providers.gradleProperty("nextlibPath").orNull?.let { nextlibPath ->
     }
 }
 
-rootProject.name = "Vireon"
+rootProject.name = "Beryl"
 include(":app")
 include(":core:common")
 include(":core:data")
