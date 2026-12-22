@@ -36,6 +36,7 @@
     <string name="double_tap">Double tap gesture</string>
     <string name="double_tap_description">Select double tap gesture action</string>
     <string name="error_playing_video">Error: Can\'t play video</string>
+    <string name="error_playing_audio">Error: Can\'t play audio</string>
     <string name="fast_seek">Fast seeking</string>
     <string name="fast_seek_description">Seek to nearest key frame instead of exact one.</string>
     <string name="grant_permission">Grant Permission</string>
@@ -282,6 +283,7 @@
     <string name="pick_file">Pick file</string>
     <string name="exit">Exit</string>
     <string name="play_next_video">Play next video</string>
+    <string name="play_next_audio">Play next audio</string>
     <string name="skip_silence">Skip silence</string>
     <string name="folder">Folder</string>
     <string name="folders">Folders</string>

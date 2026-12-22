@@ -16,6 +16,7 @@ import dev.anilbeesetti.nextplayer.feature.player.model.labelRes
 internal fun PlayerErrorDialogs(
     decoderRecoveryState: DecoderRecoveryState,
     playbackError: PlaybackException?,
+    isAudioOnly: Boolean,
     hasNextMediaItem: Boolean,
     onTryDecoderFallback: () -> Unit,
     onPlayNextVideo: () -> Unit,
@@ -64,7 +65,13 @@ internal fun PlayerErrorDialogs(
     if (showPlayerError) {
         AlertDialog(
             onDismissRequest = {},
-            title = { Text(text = stringResource(coreUiR.string.error_playing_video)) },
+            title = {
+                Text(
+                    text = stringResource(
+                        if (isAudioOnly) coreUiR.string.error_playing_audio else coreUiR.string.error_playing_video,
+                    ),
+                )
+            },
             text = {
                 Text(
                     text = playbackError?.message
@@ -80,7 +87,11 @@ internal fun PlayerErrorDialogs(
             confirmButton = {
                 if (hasNextMediaItem) {
                     TextButton(onClick = onPlayNextVideo) {
-                        Text(text = stringResource(coreUiR.string.play_next_video))
+                        Text(
+                            text = stringResource(
+                                if (isAudioOnly) coreUiR.string.play_next_audio else coreUiR.string.play_next_video,
+                            ),
+                        )
                     }
                 }
             },

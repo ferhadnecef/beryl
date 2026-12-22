@@ -53,6 +53,7 @@
     <string name="fast_seek">Быстрая перемотка</string>
     <string name="no_videos_found">Не найдены файлы для воспроизведения</string>
     <string name="error_playing_video">Ошибка: Невозможно воспроизвести видео</string>
+    <string name="error_playing_audio">Ошибка: Невозможно воспроизвести аудио</string>
     <string name="grant_permission">Выдать разрешение</string>
     <string name="fast_seek_description">Перемотка работает быстрее, но менее точно.</string>
     <string name="duration">Длительность</string>
@@ -196,6 +197,7 @@
     <string name="no_audio_tracks_found">Для этого видео нет доступных аудиодорожек или они не поддерживаются.</string>
     <string name="exit">Выйти</string>
     <string name="play_next_video">Воспроизвести следующее видео</string>
+    <string name="play_next_audio">Воспроизвести следующее аудио</string>
     <string name="mark_last_played_media">Отмечать последнее просмотренное видео</string>
     <string name="open_network_stream">Открыть сетевой поток</string>
     <string name="open_local_video">Открыть локальное видео</string>

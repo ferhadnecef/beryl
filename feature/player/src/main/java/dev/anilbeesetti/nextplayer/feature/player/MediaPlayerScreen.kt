@@ -27,6 +27,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.extensions.isAudioOnlyPlayback
 import dev.anilbeesetti.nextplayer.feature.player.model.playbackDynamicRangeLabel
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.PlayerOrientationEffect
@@ -278,6 +279,7 @@ internal fun MediaPlayerContent(
         PlayerErrorDialogs(
             decoderRecoveryState = state.decoderServiceState.recoveryState,
             playbackError = errorState.playbackError,
+            isAudioOnly = player.isAudioOnlyPlayback(),
             hasNextMediaItem = player.hasNextMediaItem(),
             onTryDecoderFallback = { onAction(PlayerAction.TryDecoderFallback) },
             onPlayNextVideo = {

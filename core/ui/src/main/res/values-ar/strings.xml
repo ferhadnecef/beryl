@@ -35,6 +35,7 @@
     <string name="cancel">ألغِ</string>
     <string name="descending">تنازلي</string>
     <string name="error_playing_video">خطأ: لا يمكن تشغيل الفيديو</string>
+    <string name="error_playing_audio">خطأ: لا يمكن تشغيل الصوت</string>
     <string name="fast_seek">التقدم السريع</string>
     <string name="fast_seek_description">التقدم إلى أقرب إطار رئيسي بدلاً عن المطابق.</string>
     <string name="duration">المدة</string>
@@ -190,6 +191,7 @@
     <string name="open_network_stream">فتح بث شبكة</string>
     <string name="exit">خروج</string>
     <string name="play_next_video">تشغيل الفيديو التالي</string>
+    <string name="play_next_audio">تشغيل الصوت التالي</string>
     <string name="no_audio_tracks_found">مسار الصوت لهذا الفيديو إما غير متوفرة أو غير مدعومة.</string>
     <string name="no_subtitle_tracks_found">مسار الترجمة لهذا الفيديو إما غير متوفرة أو غير مدعومة.</string>
     <string name="skip_silence">تخطي الصمت</string>
