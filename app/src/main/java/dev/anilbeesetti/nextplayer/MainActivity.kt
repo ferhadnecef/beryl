@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -309,9 +310,10 @@ fun NavigationLayout(
     var railWidth by remember(density) { mutableStateOf(0.dp) }
     val contentFocusRequester = remember { FocusRequester() }
     val fabFocusRequester = remember { FocusRequester() }
-    val showNavRail = windowSizeClass.isWidthAtLeastBreakpoint(
+    val isWideScreen = windowSizeClass.isWidthAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
     )
+    val showNavRail = false
     val showNavigation =
         state.currentStack.lastOrNull()?.let { state.topLevelContentKeys.contains(element = it) } ==
             true
@@ -350,11 +352,16 @@ fun NavigationLayout(
         Scaffold(
             modifier = modifier,
             bottomBar = {
-                Column(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     MiniPlayer(
-                        modifier = Modifier.thenIf(condition = !(showNavigation && showBottomBar)) {
-                            navigationBarsPadding()
-                        },
+                        modifier = Modifier
+                            .thenIf(condition = isWideScreen) { widthIn(max = 680.dp) }
+                            .thenIf(condition = !(showNavigation && showBottomBar)) {
+                                navigationBarsPadding()
+                            },
                         onOpenFullPlayer = { showFullAudioPlayer = true },
                     )
                     AnimatedVisibility(
@@ -364,10 +371,13 @@ fun NavigationLayout(
                     ) {
                         NextNavigationBar(
                             state = state,
+                            modifier = Modifier.thenIf(condition = isWideScreen) {
+                                widthIn(max = 560.dp)
+                            },
                             fabState = displayedFabState,
                             contentFocusRequester = contentFocusRequester,
                             fabFocusRequester = fabFocusRequester,
-                            showFabOnly = showNavRail,
+                            showFabOnly = false,
                             isCompact = isBottomBarCompact,
                         )
                     }

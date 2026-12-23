@@ -14,7 +14,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -139,6 +143,51 @@ internal fun PlaylistListScreenContent(
 
                     if (playlistList.isEmpty()) {
                         PlaylistListEmptyState(Modifier.fillMaxSize())
+                    } else if (LocalConfiguration.current.screenWidthDp >= 600) {
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(2),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .tvListFocus(),
+                            contentPadding = PaddingValues(12.dp).copy(
+                                bottom =
+                                    scaffoldPadding.calculateBottomPadding() +
+                                        navigationBottomPadding + 96.dp,
+                            ),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            gridItemsIndexed(
+                                items = playlistList,
+                                key = { _, playlist -> playlist.id },
+                            ) { _, playlist ->
+                                PlaylistRow(
+                                    playlist = playlist,
+                                    isFirstItem = true,
+                                    isLastItem = true,
+                                    onClick = {
+                                        onAction(
+                                            PlaylistUiAction.OnPlaylistClick(playlist = playlist),
+                                        )
+                                    },
+                                    onRename = {
+                                        onAction(
+                                            PlaylistUiAction.ShowRenameDialogFor(
+                                                playlist = playlist,
+                                            ),
+                                        )
+                                    },
+                                    onDelete = {
+                                        onAction(
+                                            PlaylistUiAction.ShowDeleteDialogFor(
+                                                playlist = playlist,
+                                            ),
+                                        )
+                                    },
+                                    onAddToHomeScreen = onAddToHomeScreen?.let { { it(playlist) } },
+                                )
+                            }
+                        }
                     } else {
                         LazyColumn(
                             modifier = Modifier

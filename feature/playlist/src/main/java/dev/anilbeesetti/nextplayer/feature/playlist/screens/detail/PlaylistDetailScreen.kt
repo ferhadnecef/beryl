@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -424,7 +425,12 @@ private fun PlaylistDetailContent(
                 )
             }
         }
-        Box(modifier = Modifier.weight(weight = 1f)) {
+        Box(
+            modifier = Modifier
+                .weight(weight = 1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
             if (displayedItems.isEmpty()) {
                 PlaylistEmptyState(Modifier.fillMaxSize())
             } else if (visibleItems.isEmpty()) {
@@ -432,6 +438,7 @@ private fun PlaylistDetailContent(
             } else {
                 LazyColumn(
                     modifier = Modifier
+                        .widthIn(max = 920.dp)
                         .fillMaxSize()
                         .tvListFocus(focusRequester = contentFocusRequester),
                     state = listState,

@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -174,8 +175,13 @@ fun NowPlayingAudioSheet(
             },
         color = if (isGlass) Color(0xF5070D0A) else MaterialTheme.colorScheme.background,
     ) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
             Column(
                 modifier = Modifier
+                    .widthIn(max = 540.dp)
                     .fillMaxSize()
                     .statusBarsPadding()
                     .navigationBarsPadding()
@@ -625,6 +631,7 @@ fun NowPlayingAudioSheet(
                 }
             }
         }
+    }
 
     if (showQueue) {
         AlertDialog(
