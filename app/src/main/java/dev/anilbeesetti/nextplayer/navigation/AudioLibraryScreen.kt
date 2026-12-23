@@ -190,7 +190,7 @@ fun AudioLibraryScreen(
         ActivityResultContracts.RequestPermission(),
     ) { granted -> hasPerm = granted }
 
-    var tracks by remember { mutableStateOf<List<AudioTrackItem>>(emptyList()) }
+    var tracks by remember { mutableStateOf(cachedAudioTracks) }
     var loading by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var showSearch by remember { mutableStateOf(false) }
@@ -207,7 +207,9 @@ fun AudioLibraryScreen(
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             scope.launch {
-                tracks = loadAudioTracks(context)
+                val loaded = loadAudioTracks(context)
+                cachedAudioTracks = loaded
+                tracks = loaded
             }
         }
     }
@@ -230,8 +232,10 @@ fun AudioLibraryScreen(
 
     LaunchedEffect(hasPerm) {
         if (!hasPerm) return@LaunchedEffect
-        loading = true
-        tracks = loadAudioTracks(context)
+        if (tracks.isEmpty()) loading = true
+        val loaded = loadAudioTracks(context)
+        cachedAudioTracks = loaded
+        tracks = loaded
         loading = false
     }
 
@@ -1153,6 +1157,9 @@ fun AudioLibraryScreen(
         )
     }
 }
+
+@Volatile
+private var cachedAudioTracks: List<AudioTrackItem> = emptyList()
 
 private val audioArtworkCache = LruCache<Long, ImageBitmap>(120)
 
