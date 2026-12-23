@@ -325,25 +325,33 @@ internal fun TopLevelNavState.navigationTransition(
             targetState = targetState,
         )
     ) {
-        val tabEase = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+        val fromIndex = topLevelContentKeys.indexOf(initialState.entries.lastOrNull()?.contentKey)
+        val toIndex = topLevelContentKeys.indexOf(targetState.entries.lastOrNull()?.contentKey)
+        val direction = if (toIndex >= fromIndex) 1 else -1
+        val tabEase = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
         return (fadeIn(
             animationSpec = tween(
-                durationMillis = 240,
+                durationMillis = 250,
                 easing = tabEase,
             ),
-        ) + scaleIn(
-            initialScale = 0.985f,
+        ) + slideInHorizontally(
+            initialOffsetX = { (it * 0.10f * direction).toInt() },
+            animationSpec = tween(
+                durationMillis = 260,
+                easing = tabEase,
+            ),
+        )) togetherWith (fadeOut(
+            animationSpec = tween(
+                durationMillis = 190,
+                easing = tabEase,
+            ),
+        ) + slideOutHorizontally(
+            targetOffsetX = { (-it * 0.08f * direction).toInt() },
             animationSpec = tween(
                 durationMillis = 240,
                 easing = tabEase,
             ),
-        )) togetherWith
-            fadeOut(
-                animationSpec = tween(
-                    durationMillis = 160,
-                    easing = tabEase,
-                ),
-            )
+        ))
     }
 
     val isPop = initialState.isPoppingTo(targetState)
