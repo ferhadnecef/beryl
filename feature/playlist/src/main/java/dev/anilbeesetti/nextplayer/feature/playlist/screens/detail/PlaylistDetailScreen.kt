@@ -20,6 +20,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -446,6 +449,52 @@ private fun PlaylistDetailContent(
                 PlaylistEmptyState(Modifier.fillMaxSize())
             } else if (visibleItems.isEmpty()) {
                 PlaylistSearchEmptyState(Modifier.fillMaxSize())
+            } else if (LocalConfiguration.current.screenWidthDp >= 600 && !isReordering) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .tvListFocus(focusRequester = contentFocusRequester),
+                    contentPadding = PaddingValues(
+                        start = 8.dp,
+                        top = 8.dp,
+                        end = 8.dp,
+                        bottom = scaffoldPadding.calculateBottomPadding() +
+                            LocalNavigationBottomPadding.current +
+                            if (showPlayFab) 96.dp else 16.dp,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    gridItemsIndexed(
+                        items = visibleItems,
+                        key = { _, item -> item.id },
+                    ) { _, item ->
+                        val onPlay = {
+                            onAction(
+                                PlaylistDetailUiAction.OnPlay(
+                                    startUri = item.uri.toUri(),
+                                    itemId = item.id,
+                                ),
+                            )
+                        }
+                        PlaylistVideoRow(
+                            item = item,
+                            isFirstItem = true,
+                            isLastItem = true,
+                            isTv = isTv,
+                            isReordering = false,
+                            isEditable = playlist.type == PlaylistType.LOCAL,
+                            actionsEnabled = actionsEnabled,
+                            onClick = onPlay,
+                            onRemove = {
+                                onAction(
+                                    PlaylistDetailUiAction.ShowRemoveDialogFor(item = item),
+                                )
+                            },
+                        )
+                    }
+                }
             } else {
                 LazyColumn(
                     modifier = Modifier

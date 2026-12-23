@@ -67,8 +67,9 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.LocalLiquidGlassAlpha
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -334,7 +335,8 @@ fun AudioLibraryScreen(
                 }
                 FilledTonalIconButton(
                     onClick = {
-                        if (isFolderMode) {
+                        val isWideScreen = LocalConfiguration.current.screenWidthDp >= 600
+        if (isFolderMode) {
                             selectedFolderNames = if (selectedFolderNames.size == folders.size) {
                                 emptySet()
                             } else {
@@ -581,13 +583,13 @@ fun AudioLibraryScreen(
             return@Column
         }
 
+        val isWideScreen = LocalConfiguration.current.screenWidthDp >= 600
         if (isFolderMode) {
-            LazyColumn(
-                modifier = Modifier
-                    .widthIn(max = 920.dp)
-                    .fillMaxSize()
-                    .align(Alignment.CenterHorizontally),
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(if (isWideScreen) 2 else 1),
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 160.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(folders, key = { it.key }) { (folderName, itemsInFolder) ->
@@ -679,12 +681,11 @@ fun AudioLibraryScreen(
             val playlistTriggerPx = with(density) { 52.dp.toPx() }
             val maxLeftPx = with(density) { 88.dp.toPx() }
 
-            LazyColumn(
-                modifier = Modifier
-                    .widthIn(max = 920.dp)
-                    .fillMaxSize()
-                    .align(Alignment.CenterHorizontally),
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(if (isWideScreen) 2 else 1),
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 160.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(filtered.indices.toList(), key = { filtered[it].uri.toString() }) { idx ->
@@ -794,7 +795,8 @@ fun AudioLibraryScreen(
             slideOutVertically(tween(180)) { it / 3 },
     ) {
         val selectedTracks = remember(tracks, selectedFolderNames, selectedTrackUris, isFolderMode) {
-            if (isFolderMode) {
+            val isWideScreen = LocalConfiguration.current.screenWidthDp >= 600
+        if (isFolderMode) {
                 tracks.filter { it.folder in selectedFolderNames }
             } else {
                 tracks.filter { it.uri.toString() in selectedTrackUris }
@@ -895,7 +897,8 @@ fun AudioLibraryScreen(
             if ((isFolderMode && selectedFolderNames.isNotEmpty()) || (!isFolderMode && selectedTrackUris.isNotEmpty())) {
                 IconButton(
                     onClick = {
-                        if (isFolderMode) {
+                        val isWideScreen = LocalConfiguration.current.screenWidthDp >= 600
+        if (isFolderMode) {
                             val targetFolders = selectedFolderNames
                             scope.launch {
                                 preferencesRepository.updateApplicationPreferences { prefs ->
