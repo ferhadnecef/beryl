@@ -67,6 +67,8 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.LocalLiquidGlassAlpha
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items as listItems
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -1096,7 +1098,7 @@ fun AudioLibraryScreen(
                                 .heightIn(max = 170.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            items(localPlaylists, key = { it.id }) { playlist ->
+                            listItems(localPlaylists, key = { it.id }) { playlist ->
                                 Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()
