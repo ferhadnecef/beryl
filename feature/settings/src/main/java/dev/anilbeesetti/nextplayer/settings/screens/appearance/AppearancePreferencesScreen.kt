@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -38,6 +39,7 @@ import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ClickablePreferenceItem
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
+import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitch
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitchWithDivider
@@ -143,39 +145,40 @@ private fun AppearancePreferencesScreenContent(
                     },
                 )
                 if (state.preferences.useLiquidGlass) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        shape = MaterialTheme.shapes.medium,
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                        ) {
+                    NextSegmentedListItem(
+                        onClick = {},
+                        leadingContent = {
+                            Icon(
+                                imageVector = NextIcons.Contrast,
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        },
+                        content = {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(
-                                    text = stringResource(R.string.liquid_glass_opacity),
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
+                                Text(text = stringResource(R.string.liquid_glass_opacity))
                                 Text(
                                     text = "${(state.preferences.liquidGlassAlpha * 100f).roundToInt()}%",
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.primary,
                                 )
                             }
+                        },
+                        supportingContent = {
                             Slider(
                                 value = state.preferences.liquidGlassAlpha,
                                 onValueChange = {
                                     onAction(AppearancePreferencesEvent.SetLiquidGlassAlpha(it))
                                 },
                                 valueRange = 0.25f..0.95f,
+                                modifier = Modifier.fillMaxWidth(),
                             )
-                        }
-                    }
+                        },
+                    )
                 }
                 ClickablePreferenceItem(
                     title = stringResource(R.string.customize_tabs),

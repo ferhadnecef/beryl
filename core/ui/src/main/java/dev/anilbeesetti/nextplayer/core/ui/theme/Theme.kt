@@ -285,8 +285,28 @@ fun NextPlayerTheme(
     val glassSurfaceLow = Color(0xFF0A1410).copy(alpha = (clampedGlassAlpha - 0.08f).coerceIn(0.18f, 0.95f))
     val glassSurface = Color(0xFF0E1A15).copy(alpha = clampedGlassAlpha)
     val glassSurfaceHigh = Color(0xFF13221C).copy(alpha = (clampedGlassAlpha + 0.08f).coerceIn(0.25f, 0.98f))
+    val baseGlassScheme = if (dynamicColor && supportsDynamicTheming()) {
+        val dyn = dynamicDarkColorScheme(LocalContext.current)
+        liquidGlassScheme.copy(
+            primary = dyn.primary,
+            onPrimary = dyn.onPrimary,
+            primaryContainer = dyn.primaryContainer,
+            onPrimaryContainer = dyn.onPrimaryContainer,
+            inversePrimary = dyn.inversePrimary,
+            secondary = dyn.secondary,
+            onSecondary = dyn.onSecondary,
+            secondaryContainer = dyn.secondaryContainer,
+            onSecondaryContainer = dyn.onSecondaryContainer,
+            tertiary = dyn.tertiary,
+            onTertiary = dyn.onTertiary,
+            tertiaryContainer = dyn.tertiaryContainer,
+            onTertiaryContainer = dyn.onTertiaryContainer,
+        )
+    } else {
+        liquidGlassScheme
+    }
     val colorScheme = when {
-        liquidGlassTheme && darkTheme && highContrastDarkTheme -> liquidGlassScheme.copy(
+        liquidGlassTheme && darkTheme && highContrastDarkTheme -> baseGlassScheme.copy(
             background = backgroundPureBlack,
             surface = surfacePureBlack,
             surfaceContainerLowest = backgroundPureBlack,
@@ -295,7 +315,7 @@ fun NextPlayerTheme(
             surfaceContainerHigh = glassSurfaceHigh,
         )
 
-        liquidGlassTheme -> liquidGlassScheme.copy(
+        liquidGlassTheme -> baseGlassScheme.copy(
             surfaceContainerLow = glassSurfaceLow,
             surfaceContainer = glassSurface,
             surfaceContainerHigh = glassSurfaceHigh,
