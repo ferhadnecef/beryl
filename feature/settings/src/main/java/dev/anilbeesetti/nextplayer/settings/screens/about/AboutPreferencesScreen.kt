@@ -10,7 +10,9 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,6 +57,7 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,7 +72,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import kotlinx.coroutines.launch
 
-private const val GITHUB_URL = "https://github.com/anilbeesetti/nextplayer"
+private const val GITHUB_URL = "https://github.com/ferhadnecef/beryl"
 private const val GITHUB_SPONSORS_URL = "https://github.com/sponsors/anilbeesetti"
 private const val KOFI_URL = "https://ko-fi.com/anilbeesetti"
 private const val PAYPAL_URL = "https://paypal.me/AnilBeesetti"
@@ -119,8 +123,13 @@ private fun AboutPreferencesScreenContent(
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { innerPadding ->
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
         Column(
             modifier = Modifier
+                .widthIn(max = 760.dp)
                 .fillMaxSize()
                 .verticalScroll(state = rememberScrollState())
                 .tvListFocus(focusRequester = listFocusRequester)
@@ -209,6 +218,7 @@ private fun AboutPreferencesScreenContent(
                     isLastItem = true,
                 )
             }
+        }
         }
     }
 }
@@ -326,12 +336,20 @@ fun AboutApp(
                     containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
                     disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = .12f),
                 ),
-                shape = RoundedCornerShape(8.dp),
+                shape = CircleShape,
+                contentPadding = PaddingValues(horizontal = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
                     .weight(weight = 1f),
-            ) { Text(text = stringResource(R.string.libraries)) }
+            ) {
+                Text(
+                    text = stringResource(R.string.libraries),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Button(
                 onClick = onGithubClick,
                 colors = ButtonDefaults.buttonColors(
@@ -340,7 +358,8 @@ fun AboutApp(
                     containerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.8f),
                     disabledContainerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = .12f),
                 ),
-                shape = RoundedCornerShape(8.dp),
+                shape = CircleShape,
+                contentPadding = PaddingValues(horizontal = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(weight = 1f)
@@ -352,7 +371,12 @@ fun AboutApp(
                     modifier = Modifier.size(24.dp),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = stringResource(R.string.github))
+                Text(
+                    text = stringResource(R.string.github),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
