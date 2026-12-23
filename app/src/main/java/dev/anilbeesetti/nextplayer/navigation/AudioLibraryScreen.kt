@@ -1258,6 +1258,25 @@ private suspend fun loadAudioTracks(context: Context): List<AudioTrackItem> =
             MediaStore.Audio.Media.ALBUM_ID,
         )
         val sort = "${MediaStore.Audio.Media.TITLE} ASC"
+        val nomediaCache = HashMap<String, Boolean>()
+        fun hasNomediaInHierarchy(dir: File?): Boolean {
+            var cur = dir
+            while (cur != null) {
+                val key = cur.absolutePath
+                nomediaCache[key]?.let { return it }
+                if (File(cur, ".nomedia").exists()) {
+                    nomediaCache[key] = true
+                    return true
+                }
+                if (key == "/storage" || key == "/storage/emulated" || key == "/") {
+                    nomediaCache[key] = false
+                    return false
+                }
+                cur = cur.parentFile
+            }
+            if (dir != null) nomediaCache[dir.absolutePath] = false
+            return false
+        }
         runCatching {
             context.contentResolver.query(
                 MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -1285,6 +1304,7 @@ private suspend fun loadAudioTracks(context: Context): List<AudioTrackItem> =
                     val dur = c.getLong(durCol)
                     val path = c.getString(dataCol).orEmpty()
                     val file = File(path)
+                    if (hasNomediaInHierarchy(file.parentFile)) continue
                     val folder = file.parentFile?.name ?: "Audio"
                     val formatLabel = file.extension.uppercase().take(4)
                     val dateAdded = c.getLong(dateCol)
