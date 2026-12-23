@@ -3,7 +3,11 @@ package dev.anilbeesetti.nextplayer
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.Settings
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -39,17 +43,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
@@ -67,7 +76,12 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
@@ -180,6 +194,61 @@ class MainActivity : FragmentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
+                    val context = LocalContext.current
+                    val lifecycleOwner = LocalLifecycleOwner.current
+                    var hasAllFilesAccess by remember {
+                        mutableStateOf(
+                            Build.VERSION.SDK_INT < Build.VERSION_CODES.R ||
+                                Environment.isExternalStorageManager(),
+                        )
+                    }
+                    var dismissedAllFilesPrompt by rememberSaveable { mutableStateOf(false) }
+
+                    DisposableEffect(lifecycleOwner) {
+                        val observer = LifecycleEventObserver { _, event ->
+                            if (event == Lifecycle.Event.ON_RESUME) {
+                                hasAllFilesAccess = Build.VERSION.SDK_INT < Build.VERSION_CODES.R ||
+                                    Environment.isExternalStorageManager()
+                            }
+                        }
+                        lifecycleOwner.lifecycle.addObserver(observer)
+                        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                    }
+
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                        !hasAllFilesAccess &&
+                        !dismissedAllFilesPrompt
+                    ) {
+                        AlertDialog(
+                            onDismissRequest = { dismissedAllFilesPrompt = true },
+                            title = { Text(stringResource(coreUiR.string.all_files_access_title)) },
+                            text = { Text(stringResource(coreUiR.string.all_files_access_message)) },
+                            confirmButton = {
+                                TextButton(
+                                    onClick = {
+                                        val intent = Intent(
+                                            Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                            Uri.parse("package:${context.packageName}"),
+                                        )
+                                        runCatching { context.startActivity(intent) }
+                                            .onFailure {
+                                                context.startActivity(
+                                                    Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION),
+                                                )
+                                            }
+                                    },
+                                ) {
+                                    Text(stringResource(coreUiR.string.all_files_access_open_settings))
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { dismissedAllFilesPrompt = true }) {
+                                    Text(stringResource(coreUiR.string.cancel))
+                                }
+                            },
+                        )
+                    }
+
                     val prefs = (state as? MainActivityUiState.Success)?.preferences
                     val navState = rememberTopLevelNavState(
                         tabOrder = prefs?.tabOrder.orEmpty(),

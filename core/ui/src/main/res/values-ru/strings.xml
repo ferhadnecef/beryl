@@ -66,6 +66,9 @@
     <string name="location">Расположение</string>
     <string name="permission_not_granted">Разрешение не выдано</string>
     <string name="permission_settings">Приложению Beryl требуется разрешение «%1$s» для доступа и воспроизведения видео и аудио. Чтобы использовать приложение, пожалуйста, предоставьте разрешение в настройках, поскольку оно было запрещено.</string>
+    <string name="all_files_access_title">Доступ ко всем файлам</string>
+    <string name="all_files_access_message">Предоставьте разрешение «Доступ ко всем файлам», чтобы Beryl сразу видел файлы .nomedia, скрытые папки и любые локальные медиафайлы.</string>
+    <string name="all_files_access_open_settings">Открыть настройки</string>
     <string name="player_name">Проигрыватель</string>
     <string name="quick_settings">Быстрые настройки</string>
     <string name="remember_brightness_level">Запоминать уровень яркости</string>

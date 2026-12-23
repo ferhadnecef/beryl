@@ -53,6 +53,9 @@
     <string name="permission_not_granted">Permission Not Granted</string>
     <string name="permission_request">Permission Request</string>
     <string name="permission_settings">The Beryl app needs \"%1$s\" permission to access and play media. Without it, media access and playback won\'t work. To use the app fully, grant the permission from settings since it was permanently denied.</string>
+    <string name="all_files_access_title">All files access</string>
+    <string name="all_files_access_message">Grant \"All files access\" so Beryl can detect .nomedia files, hidden folders, and all local media.</string>
+    <string name="all_files_access_open_settings">Open settings</string>
     <string name="player_controls_exit">Navigate up</string>
     <string name="player_controls_next">Player next</string>
     <string name="player_controls_play_pause">Player play pause</string>
