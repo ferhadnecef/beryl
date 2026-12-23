@@ -337,8 +337,7 @@ fun AudioLibraryScreen(
                 }
                 FilledTonalIconButton(
                     onClick = {
-                        val isWideScreen = LocalConfiguration.current.screenWidthDp >= 600
-        if (isFolderMode) {
+                        if (isFolderMode) {
                             selectedFolderNames = if (selectedFolderNames.size == folders.size) {
                                 emptySet()
                             } else {
@@ -797,8 +796,7 @@ fun AudioLibraryScreen(
             slideOutVertically(tween(180)) { it / 3 },
     ) {
         val selectedTracks = remember(tracks, selectedFolderNames, selectedTrackUris, isFolderMode) {
-            val isWideScreen = LocalConfiguration.current.screenWidthDp >= 600
-        if (isFolderMode) {
+            if (isFolderMode) {
                 tracks.filter { it.folder in selectedFolderNames }
             } else {
                 tracks.filter { it.uri.toString() in selectedTrackUris }
@@ -899,8 +897,7 @@ fun AudioLibraryScreen(
             if ((isFolderMode && selectedFolderNames.isNotEmpty()) || (!isFolderMode && selectedTrackUris.isNotEmpty())) {
                 IconButton(
                     onClick = {
-                        val isWideScreen = LocalConfiguration.current.screenWidthDp >= 600
-        if (isFolderMode) {
+                        if (isFolderMode) {
                             val targetFolders = selectedFolderNames
                             scope.launch {
                                 preferencesRepository.updateApplicationPreferences { prefs ->
