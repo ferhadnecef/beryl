@@ -135,9 +135,9 @@ private fun FolderListItem(
                     modifier = Modifier
                         .width(
                             width = min(
-                                90.dp,
+                                76.dp,
                                 b =
-                                    LocalConfiguration.current.screenWidthDp.dp * 0.3f,
+                                    LocalConfiguration.current.screenWidthDp.dp * 0.25f,
                             ),
                         )
                         .aspectRatio(ratio = 20 / 17f),
@@ -268,9 +268,9 @@ private fun FolderGridItem(
                         modifier = Modifier
                             .width(
                                 width = min(
-                                    90.dp,
+                                    76.dp,
                                     b =
-                                        LocalConfiguration.current.screenWidthDp.dp * 0.3f,
+                                        LocalConfiguration.current.screenWidthDp.dp * 0.25f,
                                 ),
                             )
                             .aspectRatio(ratio = 20 / 17f),

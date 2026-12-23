@@ -451,7 +451,7 @@
     <string name="finish_reordering">Завершить изменение порядка</string>
     <string name="reorder_playlist_item">Переместить элемент плейлиста</string>
     <string name="empty_playlist_title">Этот плейлист пуст</string>
-    <string name="empty_playlist_description">Выберите видео в разделе «Главная» и нажмите «Добавить в плейлист».</string>
+    <string name="empty_playlist_description">Выберите видео в разделе «Видео» и нажмите «Добавить в плейлист».</string>
     <string name="playlist_unavailable">Этот плейлист больше недоступен.</string>
     <string name="search_playlist">Поиск по плейлисту</string>
     <string name="close_search">Закрыть поиск</string>

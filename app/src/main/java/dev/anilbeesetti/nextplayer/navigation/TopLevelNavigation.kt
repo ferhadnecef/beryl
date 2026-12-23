@@ -139,7 +139,7 @@ enum class TopLevelDestination(
     MEDIA(
         MediaPickerRoute(),
         NextIcons.Home,
-        R.string.home,
+        R.string.video,
         TopLevelFabKey.MEDIA,
     ),
     AUDIO(

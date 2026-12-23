@@ -634,7 +634,7 @@ private fun PlaylistVideoRow(
                         Modifier
                             .size(48.dp)
                             .clip(MaterialTheme.shapes.small)
-                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     } else {
                         Modifier
                             .width(
@@ -657,7 +657,7 @@ private fun PlaylistVideoRow(
                         },
                         contentDescription = null,
                         tint = if (isAudioItem) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
+                            MaterialTheme.colorScheme.onSurfaceVariant
                         } else {
                             MaterialTheme.colorScheme.surfaceColorAtElevation(100.dp)
                         },
