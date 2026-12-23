@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -350,9 +351,12 @@ fun NavigationLayout(
             modifier = modifier,
             bottomBar = {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    if (showNavigation && showBottomBar) {
-                        MiniPlayer(onOpenFullPlayer = { showFullAudioPlayer = true })
-                    }
+                    MiniPlayer(
+                        modifier = Modifier.thenIf(condition = !(showNavigation && showBottomBar)) {
+                            navigationBarsPadding()
+                        },
+                        onOpenFullPlayer = { showFullAudioPlayer = true },
+                    )
                     AnimatedVisibility(
                         visible = showNavigation && showBottomBar,
                         enter = fadeIn() + slideInVertically { it },
