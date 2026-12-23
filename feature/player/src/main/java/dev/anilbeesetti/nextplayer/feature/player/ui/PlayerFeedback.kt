@@ -153,6 +153,7 @@ internal fun BoxScope.PlayerVerticalGestureIndicators(
     maxVolumePercentage: Int,
     brightnessPercentage: Int,
     useMaterialYouControls: Boolean,
+    showVolumeBoostWarning: Boolean = false,
 ) {
     val systemBarsPadding = WindowInsets.systemBars.asPaddingValues()
     Box(
@@ -167,6 +168,31 @@ internal fun BoxScope.PlayerVerticalGestureIndicators(
             )
             .padding(24.dp),
     ) {
+        AnimatedVisibility(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 12.dp),
+            visible = showVolumeBoostWarning,
+            enter = fadeIn(),
+            exit = fadeOut(),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = 0.75f),
+            ) {
+                Text(
+                    text = stringResource(
+                        coreUiR.string.volume_boost_swipe_hint,
+                        maxVolumePercentage,
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                )
+            }
+        }
+
         AnimatedVisibility(
             modifier = Modifier.align(Alignment.CenterStart),
             visible = activeGesture == VerticalGesture.VOLUME,

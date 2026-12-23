@@ -188,7 +188,8 @@
     <string name="resolution">Разрешение</string>
     <string name="format">Формат</string>
     <string name="volume_boost">Усиление громкости</string>
-    <string name="volume_boost_desc">Усиление громкости звука вплоть до 200%</string>
+    <string name="volume_boost_desc">Усиление громкости звука вплоть до 125%</string>
+    <string name="volume_boost_swipe_hint">Громкость 100%%. Проведите вверх ещё раз для усиления до %1$d%%</string>
     <string name="pip_settings">Картинка в картинке</string>
     <string name="pip_settings_description">Автоматически переключаться на миниатюрный плеер при нажатии кнопки «Домой»</string>
     <string name="rename">Переименовать</string>

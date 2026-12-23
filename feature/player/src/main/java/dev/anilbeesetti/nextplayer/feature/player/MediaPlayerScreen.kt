@@ -271,6 +271,7 @@ internal fun MediaPlayerContent(
                 maxVolumePercentage = volumeState.maxVolumePercentage,
                 brightnessPercentage = brightnessState.brightnessPercentage,
                 useMaterialYouControls = playerPreferences.useMaterialYouControls,
+                showVolumeBoostWarning = volumeAndBrightnessGestureState.showVolumeBoostWarning,
             )
         }
     }

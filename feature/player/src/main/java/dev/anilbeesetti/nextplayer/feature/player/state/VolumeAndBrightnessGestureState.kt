@@ -63,10 +63,15 @@ class VolumeAndBrightnessGestureState(
     var brightnessChangePercentage: Int by mutableIntStateOf(value = 0)
         private set
 
+    var showVolumeBoostWarning: Boolean by mutableStateOf(value = false)
+        private set
+
     private var startingY = 0f
     private var startVolumePercentage = 0
     private var startBrightnessPercentage = 0
+    private var isBoostUnlockedForGesture = false
     private var job: Job? = null
+    private var boostWarningJob: Job? = null
 
     fun onDragStart(offset: Offset, size: IntSize) {
         val viewCenterX = size.width / 2
@@ -79,6 +84,13 @@ class VolumeAndBrightnessGestureState(
         volumeState.syncWithSystem()
         startVolumePercentage = volumeState.volumePercentage
         startBrightnessPercentage = brightnessState.brightnessPercentage
+        isBoostUnlockedForGesture =
+            startVolumePercentage >= MAX_NORMAL_VOLUME_PERCENTAGE &&
+                volumeState.maxVolumePercentage > MAX_NORMAL_VOLUME_PERCENTAGE
+        if (isBoostUnlockedForGesture) {
+            boostWarningJob?.cancel()
+            showVolumeBoostWarning = false
+        }
     }
 
     fun onDrag(change: PointerInputChange, dragAmount: Float) {
@@ -89,10 +101,25 @@ class VolumeAndBrightnessGestureState(
             VerticalGesture.VOLUME -> {
                 val maxVolumePercentage = volumeState.maxVolumePercentage
                 val volumeChange = (startingY - change.position.y) * (volumeGestureSensitivity / 10)
-                val newVolume = startVolumePercentage + volumeChange.toInt()
+                val rawNewVolume = startVolumePercentage + volumeChange.toInt()
+                val effectiveMax = if (maxVolumePercentage > MAX_NORMAL_VOLUME_PERCENTAGE && !isBoostUnlockedForGesture) {
+                    MAX_NORMAL_VOLUME_PERCENTAGE
+                } else {
+                    maxVolumePercentage
+                }
+                val newVolume = rawNewVolume.coerceAtMost(effectiveMax)
+                if (maxVolumePercentage > MAX_NORMAL_VOLUME_PERCENTAGE &&
+                    !isBoostUnlockedForGesture &&
+                    rawNewVolume > MAX_NORMAL_VOLUME_PERCENTAGE
+                ) {
+                    triggerBoostWarning()
+                } else if (rawNewVolume < MAX_NORMAL_VOLUME_PERCENTAGE) {
+                    boostWarningJob?.cancel()
+                    showVolumeBoostWarning = false
+                }
                 volumeChangePercentage = (newVolume - startVolumePercentage).coerceIn(
                     minimumValue = 0 - startVolumePercentage,
-                    maximumValue = maxVolumePercentage - startVolumePercentage,
+                    maximumValue = effectiveMax - startVolumePercentage,
                 )
                 brightnessChangePercentage = 0
                 volumeState.updateVolumePercentage(percentage = newVolume)
@@ -116,6 +143,7 @@ class VolumeAndBrightnessGestureState(
         startingY = 0f
         startVolumePercentage = 0
         startBrightnessPercentage = 0
+        isBoostUnlockedForGesture = false
 
         job?.cancel()
         job = coroutineScope.launch {
@@ -126,8 +154,18 @@ class VolumeAndBrightnessGestureState(
         }
     }
 
+    private fun triggerBoostWarning() {
+        showVolumeBoostWarning = true
+        boostWarningJob?.cancel()
+        boostWarningJob = coroutineScope.launch {
+            delay(2.5.seconds)
+            showVolumeBoostWarning = false
+        }
+    }
+
     companion object {
         private const val MAX_BRIGHTNESS_PERCENTAGE = 100
+        private const val MAX_NORMAL_VOLUME_PERCENTAGE = 100
     }
 }
 

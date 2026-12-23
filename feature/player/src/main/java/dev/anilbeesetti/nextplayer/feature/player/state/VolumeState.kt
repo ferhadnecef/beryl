@@ -67,7 +67,12 @@ class VolumeState(
     private var isLoudnessGainSupported: Boolean by mutableStateOf(value = false)
 
     val maxVolume: Int
-        get() = if (isLoudnessGainSupported) systemMaxVolume * 2 else systemMaxVolume
+        get() = if (isLoudnessGainSupported) {
+            ((systemMaxVolume * MAX_VOLUME_PERCENTAGE_BOOST) / MAX_VOLUME_PERCENTAGE_NORMAL)
+                .coerceAtLeast(systemMaxVolume + 1)
+        } else {
+            systemMaxVolume
+        }
 
     val maxVolumePercentage: Int
         get() = if (isLoudnessGainSupported) {
@@ -149,8 +154,9 @@ class VolumeState(
                 volumePercentage = calculateVolumePercentage()
                 player.setLoudnessGain(gain = 0)
             } else {
-                val boostVolume = (loudnessGain * systemMaxVolume) / MAX_BOOST_GAIN_MB
-                currentVolume = systemMaxVolume + boostVolume
+                val boostRange = (maxVolume - systemMaxVolume).coerceAtLeast(1)
+                val boostVolume = (loudnessGain * boostRange) / MAX_BOOST_GAIN_MB
+                currentVolume = (systemMaxVolume + boostVolume).coerceAtMost(maxVolume)
                 volumePercentage = calculateVolumePercentage()
             }
         }
@@ -200,7 +206,10 @@ class VolumeState(
 
     private fun applyVolumeBoost(volume: Int) {
         val player = player as? MediaController ?: return
-        val gainMillibels = (volume.toFloat() / systemMaxVolume * MAX_BOOST_GAIN_MB).toInt()
+        val boostRange = (maxVolume - systemMaxVolume).coerceAtLeast(1)
+        val gainMillibels = ((volume.toFloat() / boostRange) * MAX_BOOST_GAIN_MB)
+            .toInt()
+            .coerceIn(0, MAX_BOOST_GAIN_MB)
 
         try {
             player.setLoudnessGain(gain = gainMillibels)
@@ -230,7 +239,7 @@ class VolumeState(
     companion object {
         private const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
         private const val MAX_VOLUME_PERCENTAGE_NORMAL = 100
-        private const val MAX_VOLUME_PERCENTAGE_BOOST = 200
-        private const val MAX_BOOST_GAIN_MB = 2000
+        private const val MAX_VOLUME_PERCENTAGE_BOOST = 125
+        private const val MAX_BOOST_GAIN_MB = 600
     }
 }

@@ -268,7 +268,8 @@
     <string name="okay">Okay</string>
     <string name="properties">Properties</string>
     <string name="volume_boost">Volume boost</string>
-    <string name="volume_boost_desc">Boost audio volume up to 200%</string>
+    <string name="volume_boost_desc">Boost audio volume up to 125%</string>
+    <string name="volume_boost_swipe_hint">Volume 100%%. Swipe up again to boost to %1$d%%</string>
     <string name="open_audio">Open local audio</string>
     <string name="error_opening_audio">Can’t open this audio file</string>
     <string name="open_subtitle">Open local subtitle</string>
