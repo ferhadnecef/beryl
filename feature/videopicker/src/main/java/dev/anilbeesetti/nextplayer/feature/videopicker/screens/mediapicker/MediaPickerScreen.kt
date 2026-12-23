@@ -2,10 +2,14 @@ package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -226,9 +230,15 @@ internal fun MediaPickerScreenContent(
         },
         floatingActionButton = {
             if (state.folderName != null && !selectionManager.isInSelectionMode) {
+                val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                val fabBottomOffset by animateDpAsState(
+                    targetValue = (navigationBottomPadding - navBarInset).coerceAtLeast(0.dp),
+                    label = "mediaPickerFabOffset",
+                )
                 FloatingActionButton(
                     onClick = onFabClick,
                     modifier = Modifier
+                        .padding(bottom = fabBottomOffset)
                         .tvFocusRing(shape = MaterialTheme.shapes.large)
                         .focusProperties { if (isTv && hasMedia) up = focusState.requester },
                     shape = MaterialTheme.shapes.large,

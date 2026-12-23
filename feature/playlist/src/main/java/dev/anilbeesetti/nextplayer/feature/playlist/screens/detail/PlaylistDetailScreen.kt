@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.playlist.screens.detail
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,9 +9,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
@@ -74,6 +78,7 @@ import dev.anilbeesetti.nextplayer.core.model.Playlist
 import dev.anilbeesetti.nextplayer.core.model.PlaylistItem
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
@@ -268,6 +273,11 @@ internal fun PlaylistDetailScreenContent(
         },
         floatingActionButton = {
             if (!state.isSearching && !isReordering && playbackStart != null) {
+                val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                val fabBottomOffset by animateDpAsState(
+                    targetValue = (LocalNavigationBottomPadding.current - navBarInset).coerceAtLeast(0.dp),
+                    label = "playlistFabOffset",
+                )
                 FloatingActionButton(
                     onClick = {
                         onAction(
@@ -278,6 +288,7 @@ internal fun PlaylistDetailScreenContent(
                         )
                     },
                     modifier = Modifier
+                        .padding(bottom = fabBottomOffset)
                         .tvFocusRing(shape = MaterialTheme.shapes.large)
                         .focusProperties { if (isTv) up = contentFocusRequester },
                     shape = MaterialTheme.shapes.large,
@@ -447,6 +458,7 @@ private fun PlaylistDetailContent(
                         top = 8.dp,
                         end = 8.dp,
                         bottom = scaffoldPadding.calculateBottomPadding() +
+                            LocalNavigationBottomPadding.current +
                             if (showPlayFab) 96.dp else 16.dp,
                     ),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
