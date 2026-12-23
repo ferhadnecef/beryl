@@ -8,6 +8,9 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -367,8 +370,10 @@ fun NavigationLayout(
                     )
                     AnimatedVisibility(
                         visible = showNavigation && showBottomBar,
-                        enter = fadeIn() + slideInVertically { it },
-                        exit = fadeOut() + slideOutVertically { it },
+                        enter = fadeIn(tween(220, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))) +
+                            slideInVertically(tween(240, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))) { it },
+                        exit = fadeOut(tween(160)) +
+                            slideOutVertically(tween(180, easing = FastOutLinearInEasing)) { it },
                     ) {
                         Box(
                             modifier = Modifier.thenIf(condition = isWideScreen) {

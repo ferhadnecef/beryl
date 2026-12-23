@@ -232,8 +232,10 @@ fun MiniPlayer(
 
     AnimatedVisibility(
         visible = audioState.isActive && controller != null,
-        enter = fadeIn() + slideInVertically { it / 2 },
-        exit = fadeOut() + slideOutVertically { it / 2 },
+        enter = fadeIn(tween(260, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))) +
+            slideInVertically(tween(280, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))) { it / 2 },
+        exit = fadeOut(tween(180)) +
+            slideOutVertically(tween(200, easing = FastOutLinearInEasing)) { it / 2 },
         modifier = modifier,
     ) {
         Surface(

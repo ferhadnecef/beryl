@@ -325,16 +325,23 @@ internal fun TopLevelNavState.navigationTransition(
             targetState = targetState,
         )
     ) {
-        return fadeIn(
+        val tabEase = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+        return (fadeIn(
             animationSpec = tween(
-                durationMillis = 200,
-                easing = LinearEasing,
+                durationMillis = 240,
+                easing = tabEase,
             ),
-        ) togetherWith
+        ) + scaleIn(
+            initialScale = 0.985f,
+            animationSpec = tween(
+                durationMillis = 240,
+                easing = tabEase,
+            ),
+        )) togetherWith
             fadeOut(
                 animationSpec = tween(
-                    durationMillis = 200,
-                    easing = LinearEasing,
+                    durationMillis = 160,
+                    easing = tabEase,
                 ),
             )
     }

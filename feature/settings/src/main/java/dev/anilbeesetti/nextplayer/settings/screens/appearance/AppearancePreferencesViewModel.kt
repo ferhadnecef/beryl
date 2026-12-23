@@ -56,7 +56,7 @@ class AppearancePreferencesViewModel(
                 toggleUseLiquidGlass()
 
             is AppearancePreferencesEvent.SetLiquidGlassAlpha ->
-                setLiquidGlassAlpha(event.alpha)
+                setLiquidGlassAlpha(action.alpha)
 
             is AppearancePreferencesEvent.MoveTab ->
                 moveTab(action.name, action.delta)
