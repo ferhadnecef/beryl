@@ -165,6 +165,7 @@ class MainActivity : FragmentActivity() {
                 darkTheme = shouldUseDarkTheme,
                 highContrastDarkTheme = shouldUseHighContrastDarkTheme(state = state),
                 liquidGlassTheme = liquidGlass,
+                liquidGlassAlpha = (state as? MainActivityUiState.Success)?.preferences?.liquidGlassAlpha ?: 0.72f,
                 dynamicColor = shouldUseDynamicTheming(state = state),
             ) {
                 Surface(

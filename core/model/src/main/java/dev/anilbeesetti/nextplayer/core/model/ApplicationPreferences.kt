@@ -9,6 +9,7 @@ data class ApplicationPreferences(
     val themeConfig: ThemeConfig = ThemeConfig.SYSTEM,
     val useHighContrastDarkTheme: Boolean = false,
     val useLiquidGlass: Boolean = false,
+    val liquidGlassAlpha: Float = 0.72f,
     val useDynamicColors: Boolean = false,
     val tabOrder: List<String> = DEFAULT_TAB_ORDER,
     val hiddenTabs: Set<String> = DEFAULT_HIDDEN_TABS,

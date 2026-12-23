@@ -1,9 +1,12 @@
 package dev.anilbeesetti.nextplayer.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -74,8 +77,13 @@ private fun SettingsScreenContent(onAction: (SettingsAction) -> Unit) {
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { innerPadding ->
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
         Column(
             modifier = Modifier
+                .widthIn(max = 760.dp)
                 .fillMaxSize()
                 .verticalScroll(state = rememberScrollState())
                 .restorableFocusGroup(state = focusState)
@@ -100,6 +108,7 @@ private fun SettingsScreenContent(onAction: (SettingsAction) -> Unit) {
                     )
                 }
             }
+        }
         }
     }
 }

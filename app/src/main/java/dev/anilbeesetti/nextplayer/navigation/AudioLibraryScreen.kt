@@ -56,6 +56,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.sp
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalTopLevelBottomBarVisibleSetter
 import dev.anilbeesetti.nextplayer.core.ui.theme.LocalLiquidGlass
+import dev.anilbeesetti.nextplayer.core.ui.theme.LocalLiquidGlassAlpha
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
@@ -981,7 +982,7 @@ fun AudioLibraryScreen(
                 pendingPlaylistTracks = emptyList()
                 newPlaylistName = ""
             },
-            containerColor = if (LocalLiquidGlass.current) Color(0xEB0E1814) else MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = if (LocalLiquidGlass.current) Color(0xFF0E1814).copy(alpha = LocalLiquidGlassAlpha.current) else MaterialTheme.colorScheme.surfaceContainerHigh,
             title = {
                 Text(
                     text = stringResource(R.string.add_to_playlist),

@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 val LocalLiquidGlass = compositionLocalOf { false }
+val LocalLiquidGlassAlpha = compositionLocalOf { 0.72f }
 
 private val liquidGlassScheme = darkColorScheme(
     primary = Color(0xFF10B981),
@@ -276,18 +277,29 @@ fun NextPlayerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     highContrastDarkTheme: Boolean = false,
     liquidGlassTheme: Boolean = false,
+    liquidGlassAlpha: Float = 0.72f,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    val clampedGlassAlpha = liquidGlassAlpha.coerceIn(0.25f, 0.95f)
+    val glassSurfaceLow = Color(0xFF0A1410).copy(alpha = (clampedGlassAlpha - 0.08f).coerceIn(0.18f, 0.95f))
+    val glassSurface = Color(0xFF0E1A15).copy(alpha = clampedGlassAlpha)
+    val glassSurfaceHigh = Color(0xFF13221C).copy(alpha = (clampedGlassAlpha + 0.08f).coerceIn(0.25f, 0.98f))
     val colorScheme = when {
         liquidGlassTheme && darkTheme && highContrastDarkTheme -> liquidGlassScheme.copy(
             background = backgroundPureBlack,
             surface = surfacePureBlack,
             surfaceContainerLowest = backgroundPureBlack,
-            surfaceContainer = surfaceContainerPureBlack,
+            surfaceContainerLow = glassSurfaceLow,
+            surfaceContainer = glassSurface,
+            surfaceContainerHigh = glassSurfaceHigh,
         )
 
-        liquidGlassTheme -> liquidGlassScheme
+        liquidGlassTheme -> liquidGlassScheme.copy(
+            surfaceContainerLow = glassSurfaceLow,
+            surfaceContainer = glassSurface,
+            surfaceContainerHigh = glassSurfaceHigh,
+        )
 
         dynamicColor && supportsDynamicTheming() -> {
             val context = LocalContext.current
@@ -329,7 +341,10 @@ fun NextPlayerTheme(
         else -> lightScheme
     }
 
-    CompositionLocalProvider(LocalLiquidGlass provides liquidGlassTheme) {
+    CompositionLocalProvider(
+        LocalLiquidGlass provides liquidGlassTheme,
+        LocalLiquidGlassAlpha provides clampedGlassAlpha,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,

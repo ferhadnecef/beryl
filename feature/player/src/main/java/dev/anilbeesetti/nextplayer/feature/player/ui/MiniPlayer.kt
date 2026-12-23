@@ -60,6 +60,7 @@ import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.LocalLiquidGlass
+import dev.anilbeesetti.nextplayer.core.ui.theme.LocalLiquidGlassAlpha
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.extensions.isAudioOnlyPlayback
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberMediaController
@@ -125,7 +126,13 @@ private fun rememberMiniAudioState(
                 val meta = controller.mediaMetadata
                 title = meta.title?.toString()?.takeIf { it.isNotBlank() }
                     ?: item?.localConfiguration?.uri?.lastPathSegment.orEmpty()
-                artist = meta.artist?.toString().orEmpty()
+                artist = meta.artist?.toString()
+                    ?.takeIf {
+                        it.isNotBlank() &&
+                            !it.equals("<unknown>", ignoreCase = true) &&
+                            !it.equals("unknown", ignoreCase = true)
+                    }
+                    .orEmpty()
                 isPlaying = controller.isPlaying
                 artworkBytes = meta.artworkData
                 hasNext = controller.hasNextMediaItem()
@@ -155,7 +162,7 @@ private fun rememberMiniAudioState(
         onDispose { controller.removeListener(listener) }
     }
 
-    val artworkBitmap = remember(artworkBytes, updateTick) {
+    val artworkBitmap = remember(artworkBytes) {
         artworkBytes?.let { bytes ->
             runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()
         }
@@ -221,6 +228,7 @@ fun MiniPlayer(
     val controller = LocalAudioPlaybackController.current
     val audioState = rememberMiniAudioState(controller)
     val isGlass = LocalLiquidGlass.current
+    val glassAlpha = LocalLiquidGlassAlpha.current
 
     AnimatedVisibility(
         visible = audioState.isActive && controller != null,
@@ -238,7 +246,7 @@ fun MiniPlayer(
                 },
             shape = RoundedCornerShape(24.dp),
             color = if (isGlass) {
-                Color(0xD90E1814)
+                Color(0xFF0E1814).copy(alpha = glassAlpha)
             } else {
                 MaterialTheme.colorScheme.surfaceContainerHigh
             },

@@ -55,6 +55,9 @@ class AppearancePreferencesViewModel(
             is AppearancePreferencesEvent.ToggleUseLiquidGlass ->
                 toggleUseLiquidGlass()
 
+            is AppearancePreferencesEvent.SetLiquidGlassAlpha ->
+                setLiquidGlassAlpha(event.alpha)
+
             is AppearancePreferencesEvent.MoveTab ->
                 moveTab(action.name, action.delta)
 
@@ -116,6 +119,14 @@ class AppearancePreferencesViewModel(
         }
     }
 
+    private fun setLiquidGlassAlpha(alpha: Float) {
+        viewModelScope.launch {
+            preferencesRepository.updateApplicationPreferences {
+                it.copy(liquidGlassAlpha = alpha.coerceIn(0.25f, 0.95f))
+            }
+        }
+    }
+
     private fun moveTab(name: String, delta: Int) {
         viewModelScope.launch {
             preferencesRepository.updateApplicationPreferences { prefs ->
@@ -170,6 +181,8 @@ sealed interface AppearancePreferencesEvent {
     data object ToggleUseDynamicColors : AppearancePreferencesEvent
     data object ToggleUseHighContrastDarkTheme : AppearancePreferencesEvent
     data object ToggleUseLiquidGlass : AppearancePreferencesEvent
+
+    data class SetLiquidGlassAlpha(val alpha: Float) : AppearancePreferencesEvent
     data class MoveTab(val name: String, val delta: Int) : AppearancePreferencesEvent
     data class ToggleTabVisibility(val name: String) : AppearancePreferencesEvent
     data object ResetTabs : AppearancePreferencesEvent

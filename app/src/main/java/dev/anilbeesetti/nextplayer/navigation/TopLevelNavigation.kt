@@ -120,6 +120,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.LocalLiquidGlass
+import dev.anilbeesetti.nextplayer.core.ui.theme.LocalLiquidGlassAlpha
 import dev.anilbeesetti.nextplayer.feature.more.navigation.MoreRoute
 import dev.anilbeesetti.nextplayer.feature.network.navigation.NetworkRoute
 import dev.anilbeesetti.nextplayer.feature.playlist.navigation.PlaylistListRoute
@@ -480,6 +481,7 @@ fun NextNavigationBar(
         contentAlignment = Alignment.BottomCenter,
     ) {
         val isGlass = LocalLiquidGlass.current
+        val glassAlpha = LocalLiquidGlassAlpha.current
         val collapseProgress by animateFloatAsState(
             targetValue = if (isCompact) 1f else 0f,
             animationSpec = spring(
@@ -494,7 +496,7 @@ fun NextNavigationBar(
                 modifier = Modifier
                     .clip(shape = CircleShape)
                     .background(
-                        if (isGlass) Color(0xB80E161E) else MaterialTheme.colorScheme.surfaceContainer,
+                        if (isGlass) Color(0xFF0E161E).copy(alpha = glassAlpha) else MaterialTheme.colorScheme.surfaceContainer,
                     )
                     .padding(4.dp),
             ) {
@@ -662,6 +664,7 @@ fun NavigationView(
     val labelAlpha = (1f - collapseProgress * 1.5f).coerceIn(0f, 1f)
 
     val isGlass = LocalLiquidGlass.current
+    val glassAlpha = LocalLiquidGlassAlpha.current
     Box(
         modifier = if (embedded) {
             modifier
@@ -669,7 +672,7 @@ fun NavigationView(
             modifier
                 .clip(shape = CircleShape)
                 .background(
-                    if (isGlass) Color(0xB80E161E) else MaterialTheme.colorScheme.surfaceContainer,
+                    if (isGlass) Color(0xFF0E161E).copy(alpha = glassAlpha) else MaterialTheme.colorScheme.surfaceContainer,
                 )
                 .padding(4.dp)
         },

@@ -18,6 +18,7 @@
     <string name="app_name" translatable="false">Beryl</string>
     <string name="liquid_glass_theme">Liquid Glass</string>
     <string name="liquid_glass_theme_desc">Translucent glass surfaces with Emerald glow</string>
+    <string name="liquid_glass_opacity">Glass opacity</string>
     <string name="customize_tabs">Customize tabs</string>
     <string name="customize_tabs_desc">Reorder or hide bottom navigation tabs</string>
     <string name="reset_default">Reset</string>

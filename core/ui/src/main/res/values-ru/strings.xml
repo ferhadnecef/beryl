@@ -5,6 +5,7 @@
     <string name="appearance_name">Внешний вид</string>
     <string name="liquid_glass_theme">Жидкое стекло</string>
     <string name="liquid_glass_theme_desc">Полупрозрачные поверхности с изумрудным свечением</string>
+    <string name="liquid_glass_opacity">Прозрачность стекла</string>
     <string name="customize_tabs">Настройка вкладок</string>
     <string name="customize_tabs_desc">Порядок и скрытие вкладок нижней панели</string>
     <string name="reset_default">Сбросить</string>
