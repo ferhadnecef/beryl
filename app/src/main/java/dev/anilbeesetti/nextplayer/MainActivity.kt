@@ -369,17 +369,20 @@ fun NavigationLayout(
                         enter = fadeIn() + slideInVertically { it },
                         exit = fadeOut() + slideOutVertically { it },
                     ) {
-                        NextNavigationBar(
-                            state = state,
+                        Box(
                             modifier = Modifier.thenIf(condition = isWideScreen) {
                                 widthIn(max = 560.dp)
                             },
-                            fabState = displayedFabState,
-                            contentFocusRequester = contentFocusRequester,
-                            fabFocusRequester = fabFocusRequester,
-                            showFabOnly = false,
-                            isCompact = isBottomBarCompact,
-                        )
+                        ) {
+                            NextNavigationBar(
+                                state = state,
+                                fabState = displayedFabState,
+                                contentFocusRequester = contentFocusRequester,
+                                fabFocusRequester = fabFocusRequester,
+                                showFabOnly = false,
+                                isCompact = isBottomBarCompact,
+                            )
+                        }
                     }
                 }
             },
