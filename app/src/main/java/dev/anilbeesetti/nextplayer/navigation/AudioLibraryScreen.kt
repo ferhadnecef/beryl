@@ -19,10 +19,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -763,6 +766,7 @@ fun AudioLibraryScreen(
     val isMiniPlayerVisible = rememberMiniPlayerVisible()
     val selectionCapsuleBottomPadding by animateDpAsState(
         targetValue = if (isMiniPlayerVisible) 84.dp else 12.dp,
+        animationSpec = tween(240, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)),
         label = "selectionCapsuleBottomPadding",
     )
     val capsuleIconBtnSize = if (isTablet) 48.dp else 40.dp
@@ -778,8 +782,12 @@ fun AudioLibraryScreen(
                 bottom = selectionCapsuleBottomPadding,
             ),
         visible = isSelectionMode,
-        enter = fadeIn() + slideInVertically { it },
-        exit = fadeOut() + slideOutVertically { it },
+        enter = fadeIn(tween(220, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))) +
+            scaleIn(tween(240, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)), initialScale = 0.92f) +
+            slideInVertically(tween(240, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))) { it / 3 },
+        exit = fadeOut(tween(170)) +
+            scaleOut(tween(180), targetScale = 0.92f) +
+            slideOutVertically(tween(180)) { it / 3 },
     ) {
         val selectedTracks = remember(tracks, selectedFolderNames, selectedTrackUris, isFolderMode) {
             if (isFolderMode) {

@@ -10,11 +10,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.focusGroup
@@ -25,8 +28,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
@@ -356,6 +361,16 @@ fun NavigationLayout(
         Scaffold(
             modifier = modifier,
             bottomBar = {
+                val navBarVisible = showNavigation && showBottomBar
+                val miniPlayerNavInset by animateDpAsState(
+                    targetValue = if (navBarVisible) {
+                        0.dp
+                    } else {
+                        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                    },
+                    animationSpec = tween(240, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)),
+                    label = "miniPlayerNavInset",
+                )
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -363,17 +378,23 @@ fun NavigationLayout(
                     MiniPlayer(
                         modifier = Modifier
                             .thenIf(condition = isWideScreen) { widthIn(max = 680.dp) }
-                            .thenIf(condition = !(showNavigation && showBottomBar)) {
-                                navigationBarsPadding()
-                            },
+                            .padding(bottom = miniPlayerNavInset),
                         onOpenFullPlayer = { showFullAudioPlayer = true },
                     )
                     AnimatedVisibility(
-                        visible = showNavigation && showBottomBar,
+                        visible = navBarVisible,
                         enter = fadeIn(tween(220, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))) +
-                            slideInVertically(tween(240, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))) { it },
-                        exit = fadeOut(tween(160)) +
-                            slideOutVertically(tween(180, easing = FastOutLinearInEasing)) { it },
+                            expandVertically(
+                                animationSpec = tween(260, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)),
+                                expandFrom = Alignment.Top,
+                            ) +
+                            slideInVertically(tween(260, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))) { it / 2 },
+                        exit = fadeOut(tween(180)) +
+                            shrinkVertically(
+                                animationSpec = tween(220, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)),
+                                shrinkTowards = Alignment.Top,
+                            ) +
+                            slideOutVertically(tween(220, easing = FastOutLinearInEasing)) { it / 2 },
                     ) {
                         Box(
                             modifier = Modifier.thenIf(condition = isWideScreen) {
