@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -140,6 +141,10 @@ internal fun TrashScreenContent(state: TrashUiState, onAction: (TrashAction) -> 
                     TrashEmptyState()
                 } else {
                     LazyColumn(
+                        modifier = Modifier
+                            .widthIn(max = 840.dp)
+                            .fillMaxSize()
+                            .align(Alignment.TopCenter),
                         contentPadding = PaddingValues(8.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {

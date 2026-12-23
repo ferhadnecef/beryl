@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -291,10 +292,16 @@ private fun SuggestionsContent(
     onClearHistory: () -> Unit,
     onFolderClick: (String) -> Unit,
 ) {
-    LazyColumn(
+    Box(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 8.dp) + contentPadding,
+        contentAlignment = Alignment.TopCenter,
     ) {
+        LazyColumn(
+            modifier = Modifier
+                .widthIn(max = 840.dp)
+                .fillMaxSize(),
+            contentPadding = PaddingValues(vertical = 8.dp) + contentPadding,
+        ) {
         if (searchHistory.isNotEmpty()) {
             item {
                 Row(
@@ -385,6 +392,7 @@ private fun SuggestionsContent(
                 }
             }
         }
+    }
     }
 }
 

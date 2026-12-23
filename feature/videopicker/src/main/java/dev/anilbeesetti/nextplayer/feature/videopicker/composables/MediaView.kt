@@ -86,7 +86,7 @@ fun MediaView(
         val maxFolders = (maxWidth / folderMinWidth).toInt().coerceAtLeast(minimumValue = 1)
         val maxVideos = (maxWidth / videoMinWidth).toInt().coerceAtLeast(minimumValue = 1)
         val spans = when (preferences.mediaLayoutMode) {
-            MediaLayoutMode.LIST -> 1
+            MediaLayoutMode.LIST -> if (this.maxWidth >= 600.dp) 2 else 1
 
             MediaLayoutMode.GRID -> lcm(
                 a = maxFolders,

@@ -709,7 +709,7 @@ fun AudioLibraryScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    text = "${track.artist} · ${track.folder}",
+                                    text = if (track.artist.isNotBlank()) "${track.artist} · ${track.folder}" else track.folder,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -1236,7 +1236,7 @@ private suspend fun loadAudioTracks(context: Context): List<AudioTrackItem> =
                     )
                     val title = c.getString(titleCol).orEmpty().ifBlank { "Audio" }
                     val artist = c.getString(artistCol).orEmpty()
-                        .takeIf { it.isNotBlank() && it != "<unknown>" } ?: "Unknown"
+                        .takeIf { it.isNotBlank() && it != "<unknown>" }.orEmpty()
                     val dur = c.getLong(durCol)
                     val path = c.getString(dataCol).orEmpty()
                     val file = File(path)
