@@ -46,12 +46,28 @@ data class PlaylistItem(
     val lastPlayedAt: Long? = null,
 ) {
     val displayTitle: String
-        get() = title?.takeIf(predicate = String::isNotBlank)
-            ?: video?.displayName
-            ?: uri.substringBefore(
-                delimiter = '?',
-            ).substringAfterLast(delimiter = '/').substringBeforeLast(delimiter = '.')
-                .ifBlank { uri }
+        get() {
+            val raw = title?.takeIf(predicate = String::isNotBlank)
+                ?: video?.displayName
+                ?: uri.substringBefore(
+                    delimiter = '?',
+                ).substringAfterLast(delimiter = '/').substringBeforeLast(delimiter = '.')
+                    .ifBlank { uri }
+            val cleaned = raw
+                .replace(UNKNOWN_SEGMENT_REGEX, "")
+                .replace(LEADING_DASH_REGEX, "")
+                .trim()
+            return if (cleaned.isNotBlank() &&
+                !cleaned.equals("unknown", ignoreCase = true) &&
+                !cleaned.equals("<unknown>", ignoreCase = true)
+            ) {
+                cleaned
+            } else {
+                video?.displayName?.takeIf { it.isNotBlank() }
+                    ?: uri.substringBefore('?').substringAfterLast('/').substringBeforeLast('.')
+                        .ifBlank { uri }
+            }
+        }
 
     val supportingText: String
         get() = video?.parentPath?.takeIf(predicate = String::isNotBlank) ?: uri
@@ -70,3 +86,9 @@ data class Playlist(
             .maxByOrNull { it.lastPlayedAt ?: Long.MIN_VALUE }
             ?.takeIf { it.lastPlayedAt != null }
 }
+
+private val UNKNOWN_SEGMENT_REGEX = Regex(
+    pattern = """(?:\s*[—–-]\s*(?:<unknown>|unknown)|(?:<unknown>|unknown)\s*[—–-]\s*)""",
+    option = RegexOption.IGNORE_CASE,
+)
+private val LEADING_DASH_REGEX = Regex("""^\s*[—–-]+\s*""")

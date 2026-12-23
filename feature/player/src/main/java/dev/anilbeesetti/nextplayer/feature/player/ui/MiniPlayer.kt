@@ -219,6 +219,12 @@ fun rememberAudioQueuePlayer(): (List<MiniAudioTrack>, Int) -> Unit {
     }
 }
 
+@Composable
+fun rememberMiniPlayerVisible(): Boolean {
+    val controller = LocalAudioPlaybackController.current
+    return rememberMiniAudioState(controller).isActive && controller != null
+}
+
 @OptIn(UnstableApi::class)
 @Composable
 fun MiniPlayer(

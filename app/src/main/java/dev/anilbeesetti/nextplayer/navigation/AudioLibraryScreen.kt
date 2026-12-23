@@ -19,6 +19,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -110,6 +111,7 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.ui.MiniAudioTrack
 import dev.anilbeesetti.nextplayer.feature.player.ui.rememberAudioQueuePlayer
+import dev.anilbeesetti.nextplayer.feature.player.ui.rememberMiniPlayerVisible
 import dev.anilbeesetti.nextplayer.feature.player.utils.PlayerApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -758,13 +760,23 @@ fun AudioLibraryScreen(
 
     val isGlass = LocalLiquidGlass.current
     val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
+    val isMiniPlayerVisible = rememberMiniPlayerVisible()
+    val selectionCapsuleBottomPadding by animateDpAsState(
+        targetValue = if (isMiniPlayerVisible) 84.dp else 12.dp,
+        label = "selectionCapsuleBottomPadding",
+    )
     val capsuleIconBtnSize = if (isTablet) 48.dp else 40.dp
     val capsuleIconSize = if (isTablet) 24.dp else 20.dp
     AnimatedVisibility(
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(
+                start = 16.dp,
+                end = 16.dp,
+                top = 12.dp,
+                bottom = selectionCapsuleBottomPadding,
+            ),
         visible = isSelectionMode,
         enter = fadeIn() + slideInVertically { it },
         exit = fadeOut() + slideOutVertically { it },
