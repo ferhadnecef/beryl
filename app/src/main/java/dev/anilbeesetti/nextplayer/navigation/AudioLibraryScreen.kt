@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -558,7 +559,10 @@ fun AudioLibraryScreen(
 
         if (isFolderMode) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .widthIn(max = 920.dp)
+                    .fillMaxSize()
+                    .align(Alignment.CenterHorizontally),
                 contentPadding = PaddingValues(bottom = 160.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -651,7 +655,10 @@ fun AudioLibraryScreen(
             val maxLeftPx = with(density) { 88.dp.toPx() }
 
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .widthIn(max = 920.dp)
+                    .fillMaxSize()
+                    .align(Alignment.CenterHorizontally),
                 contentPadding = PaddingValues(bottom = 160.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {

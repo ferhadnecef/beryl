@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -175,24 +176,25 @@ fun NowPlayingAudioSheet(
             },
         color = if (isGlass) Color(0xF5070D0A) else MaterialTheme.colorScheme.background,
     ) {
+        val cfg = LocalConfiguration.current
+        val isLandscapeTablet = cfg.screenWidthDp >= 600 && cfg.screenWidthDp > cfg.screenHeightDp
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = 540.dp)
+                    .widthIn(max = if (isLandscapeTablet) 880.dp else 540.dp)
                     .fillMaxSize()
                     .statusBarsPadding()
                     .navigationBarsPadding()
                     .padding(horizontal = 24.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                val topBarAndArtwork: @Composable (Modifier) -> Unit = { colModifier ->
                 // Swipe-down area (Top Bar + Artwork)
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
+                    modifier = colModifier
                         .pointerInput(Unit) {
                             detectVerticalDragGestures(
                                 onDragEnd = {
@@ -328,7 +330,10 @@ fun NowPlayingAudioSheet(
 
                     Spacer(Modifier.weight(0.5f))
                 }
+                }
 
+                val controlsSection: @Composable (Modifier) -> Unit = { ctrlModifier ->
+                Column(modifier = ctrlModifier) {
                 // Title & Artist & Track Meta
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
@@ -628,6 +633,24 @@ fun NowPlayingAudioSheet(
                             )
                         }
                     }
+                }
+                }
+                }
+
+                if (isLandscapeTablet) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(28.dp),
+                    ) {
+                        topBarAndArtwork(Modifier.weight(0.95f).fillMaxSize())
+                        controlsSection(Modifier.weight(1.05f))
+                    }
+                } else {
+                    topBarAndArtwork(Modifier.fillMaxWidth().weight(1f))
+                    controlsSection(Modifier.fillMaxWidth())
                 }
             }
         }
