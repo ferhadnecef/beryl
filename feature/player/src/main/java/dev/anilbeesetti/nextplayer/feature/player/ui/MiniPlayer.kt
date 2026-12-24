@@ -95,6 +95,7 @@ private data class MiniAudioState(
     val artist: String = "",
     val isPlaying: Boolean = false,
     val artworkBitmap: ImageBitmap? = null,
+    val hasPrevious: Boolean = false,
     val hasNext: Boolean = false,
 )
 
@@ -109,6 +110,7 @@ private fun rememberMiniAudioState(
     var isPlaying by remember { mutableStateOf(false) }
     var isActive by remember { mutableStateOf(false) }
     var artworkBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var hasPrevious by remember { mutableStateOf(false) }
     var hasNext by remember { mutableStateOf(false) }
     var updateTick by remember { mutableIntStateOf(0) }
 
@@ -138,6 +140,7 @@ private fun rememberMiniAudioState(
                     .orEmpty()
                 isPlaying = controller.isPlaying
                 artworkBytes = meta.artworkData
+                hasPrevious = controller.hasPreviousMediaItem()
                 hasNext = controller.hasNextMediaItem()
                 updateTick++
             } else {
@@ -179,6 +182,7 @@ private fun rememberMiniAudioState(
         artist = artist,
         isPlaying = isPlaying,
         artworkBitmap = artworkBitmap,
+        hasPrevious = hasPrevious,
         hasNext = hasNext,
     )
 }
@@ -320,6 +324,19 @@ fun MiniPlayer(
                     }
                 }
 
+                if (audioState.hasPrevious) {
+                    IconButton(
+                        onClick = { controller?.seekToPreviousMediaItem() },
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(coreUiR.drawable.ic_skip_prev),
+                            contentDescription = null,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+
                 IconButton(
                     onClick = {
                         controller?.let {
@@ -345,6 +362,19 @@ fun MiniPlayer(
                     ) {
                         Icon(
                             painter = painterResource(coreUiR.drawable.ic_skip_next),
+                            contentDescription = null,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+
+                if (audioState.hasPrevious) {
+                    IconButton(
+                        onClick = { controller?.seekToPreviousMediaItem() },
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(coreUiR.drawable.ic_skip_prev),
                             contentDescription = null,
                             modifier = Modifier.size(22.dp),
                         )
