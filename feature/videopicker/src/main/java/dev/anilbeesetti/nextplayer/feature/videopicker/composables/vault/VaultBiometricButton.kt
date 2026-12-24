@@ -115,13 +115,22 @@ internal fun VaultBiometricPrompt(
             },
         )
     }
+    val manager = remember(activity) { BiometricManager.from(activity) }
+    val allowedAuthenticators = remember(manager) {
+        if (manager.canAuthenticate(BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS) {
+            BIOMETRIC_STRONG
+        } else {
+            BIOMETRIC_WEAK
+        }
+    }
     val promptInfo = remember(
         title,
         negativeButtonText,
+        allowedAuthenticators,
     ) {
         BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
-            .setAllowedAuthenticators(BIOMETRIC_STRONG or BIOMETRIC_WEAK)
+            .setAllowedAuthenticators(allowedAuthenticators)
             .setConfirmationRequired(false)
             .setNegativeButtonText(negativeButtonText)
             .build()
