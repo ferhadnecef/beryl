@@ -149,12 +149,14 @@ fun NowPlayingAudioSheet(
     }
 
     LaunchedEffect(controller, isPlaying, isScrubbing) {
-        while (true) {
-            if (!isScrubbing) {
-                positionMs = controller.currentPosition.coerceAtLeast(0L)
-                durationMs = controller.duration.coerceAtLeast(0L)
-            }
+        if (!isScrubbing) {
+            positionMs = controller.currentPosition.coerceAtLeast(0L)
+            durationMs = controller.duration.coerceAtLeast(0L)
+        }
+        while (isPlaying && !isScrubbing) {
             delay(400)
+            positionMs = controller.currentPosition.coerceAtLeast(0L)
+            durationMs = controller.duration.coerceAtLeast(0L)
         }
     }
 

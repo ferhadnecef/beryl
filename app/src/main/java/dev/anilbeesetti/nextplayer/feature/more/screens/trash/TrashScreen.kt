@@ -8,10 +8,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -140,13 +141,13 @@ internal fun TrashScreenContent(state: TrashUiState, onAction: (TrashAction) -> 
                 is DataState.Success -> if (videos.value.isEmpty()) {
                     TrashEmptyState()
                 } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .widthIn(max = 840.dp)
-                            .fillMaxSize()
-                            .align(Alignment.TopCenter),
+                    val isWideScreen = LocalConfiguration.current.screenWidthDp >= 600
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(if (isWideScreen) 2 else 1),
+                        modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (isWideScreen) 8.dp else 2.dp),
                     ) {
                         itemsIndexed(
                             videos.value,
@@ -159,8 +160,8 @@ internal fun TrashScreenContent(state: TrashUiState, onAction: (TrashAction) -> 
                                 isRecentlyPlayedVideo = false,
                                 preferences = state.preferences,
                                 selected = selectionManager.isVideoSelected(video = video),
-                                isFirstItem = index == 0,
-                                isLastItem = index == videos.value.lastIndex,
+                                isFirstItem = isWideScreen || index == 0,
+                                isLastItem = isWideScreen || index == videos.value.lastIndex,
                                 onClick = {
                                     if (selectionManager.isInSelectionMode) {
                                         selectionManager.toggleVideoSelection(video = video)

@@ -14,11 +14,12 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -49,6 +50,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -292,18 +294,20 @@ private fun SuggestionsContent(
     onClearHistory: () -> Unit,
     onFolderClick: (String) -> Unit,
 ) {
+    val isWideScreen = LocalConfiguration.current.screenWidthDp >= 600
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
     ) {
-        LazyColumn(
-            modifier = Modifier
-                .widthIn(max = 840.dp)
-                .fillMaxSize(),
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(if (isWideScreen) 2 else 1),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(vertical = 8.dp) + contentPadding,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(if (isWideScreen) 8.dp else 2.dp),
         ) {
         if (searchHistory.isNotEmpty()) {
-            item {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -337,7 +341,7 @@ private fun SuggestionsContent(
         }
 
         if (popularFolders.isNotEmpty()) {
-            item {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 ListSectionTitle(
                     text = stringResource(R.string.popular_folders),
                     contentPadding = PaddingValues(
@@ -357,15 +361,15 @@ private fun SuggestionsContent(
                     isRecentlyPlayedFolder = false,
                     preferences = preferences.copy(mediaLayoutMode = MediaLayoutMode.LIST),
                     modifier = Modifier.padding(horizontal = 8.dp),
-                    isFirstItem = index == 0,
-                    isLastItem = index == popularFolders.lastIndex,
+                    isFirstItem = isWideScreen || index == 0,
+                    isLastItem = isWideScreen || index == popularFolders.lastIndex,
                     onClick = { onFolderClick(folder.path) },
                 )
             }
         }
 
         if (searchHistory.isEmpty() && popularFolders.isEmpty()) {
-            item {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
