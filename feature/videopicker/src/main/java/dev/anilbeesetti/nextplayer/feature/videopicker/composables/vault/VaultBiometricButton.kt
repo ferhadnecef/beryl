@@ -40,7 +40,7 @@ internal fun VaultBiometricButton(
         return
     }
 
-    var promptTrigger by rememberSaveable { mutableIntStateOf(value = 1) }
+    var promptTrigger by remember { mutableIntStateOf(value = 1) }
     VaultBiometricPrompt(
         title = stringResource(R.string.open_vault),
         negativeButtonText = stringResource(R.string.use_vault_pin),
@@ -152,11 +152,10 @@ internal fun VaultBiometricPrompt(
         }
     }
 
-    var lastHandledTrigger by rememberSaveable { mutableIntStateOf(value = 0) }
+    var lastHandledTrigger by remember { mutableIntStateOf(value = 0) }
     LaunchedEffect(key1 = prompt, key2 = trigger) {
         if (trigger > lastHandledTrigger) {
             lastHandledTrigger = trigger
-            kotlinx.coroutines.delay(250)
             active = true
             prompt.authenticate(promptInfo)
         }
