@@ -61,11 +61,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -107,9 +110,12 @@ import dev.anilbeesetti.nextplayer.core.ui.components.LocalTopLevelFabSetter
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabState
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.ui.MiniAudioTrack
 import dev.anilbeesetti.nextplayer.feature.player.ui.MiniPlayer
 import dev.anilbeesetti.nextplayer.feature.player.ui.MiniPlayerFullOverlay
 import dev.anilbeesetti.nextplayer.feature.player.ui.ProvideAudioPlaybackController
+import dev.anilbeesetti.nextplayer.feature.player.ui.rememberAudioQueuePlayer
+import dev.anilbeesetti.nextplayer.core.data.repository.PlaylistRepository
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationBar
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationRail
 import dev.anilbeesetti.nextplayer.navigation.TopLevelDestination
@@ -132,6 +138,8 @@ class MainActivity : FragmentActivity() {
     private val mediaOperationsService: MediaOperationsService by inject()
 
     private val systemService: SystemService by inject()
+
+    private val playlistRepository: PlaylistRepository by inject()
 
     private val viewModel: MainViewModel by viewModel()
 
@@ -277,6 +285,8 @@ class MainActivity : FragmentActivity() {
                     )
                     val moreStack = navState.backStacks.getValue(TopLevelDestination.MORE.route)
 
+                    val playAudioQueue = rememberAudioQueuePlayer()
+                    val appCoroutineScope = rememberCoroutineScope()
                     val provider = entryProvider {
                         mediaNavGraph(
                             context = this@MainActivity,
@@ -289,6 +299,43 @@ class MainActivity : FragmentActivity() {
                         playlistNavGraph(
                             context = this@MainActivity,
                             backStack = playlistStack,
+                            onPlayAudioPlaylist = { playlistId, startUri, itemId ->
+                                val uriStr = startUri.toString()
+                                val mime = runCatching { contentResolver.getType(startUri) }.getOrNull()
+                                val isAudio = uriStr.contains("/audio/") ||
+                                    mime?.startsWith("audio/") == true ||
+                                    uriStr.substringBefore('?').substringAfterLast('.', "").lowercase() in setOf(
+                                        "mp3", "m4a", "aac", "flac", "wav", "ogg", "opus", "wma", "amr",
+                                    )
+                                if (isAudio) {
+                                    appCoroutineScope.launch {
+                                        val record = playlistRepository.observePlaylist(playlistId).firstOrNull()
+                                        val items = record?.items.orEmpty()
+                                        if (items.isNotEmpty()) {
+                                            val startIndex = items.indexOfFirst { it.id == itemId }.coerceAtLeast(0)
+                                            val tracks = items.map { rec ->
+                                                val rawTitle = rec.title?.takeIf { it.isNotBlank() }
+                                                    ?: Uri.parse(rec.uri).lastPathSegment.orEmpty()
+                                                val parts = rawTitle.split(" — ", limit = 2)
+                                                MiniAudioTrack(
+                                                    uri = Uri.parse(rec.uri),
+                                                    title = parts.firstOrNull()?.takeIf { it.isNotBlank() } ?: rawTitle,
+                                                    artist = parts.getOrNull(1).orEmpty(),
+                                                )
+                                            }
+                                            playAudioQueue(tracks, startIndex)
+                                        } else {
+                                            playAudioQueue(
+                                                listOf(MiniAudioTrack(startUri, startUri.lastPathSegment.orEmpty(), "")),
+                                                0,
+                                            )
+                                        }
+                                    }
+                                    true
+                                } else {
+                                    false
+                                }
+                            },
                         )
                         networkNavGraph(
                             context = this@MainActivity,

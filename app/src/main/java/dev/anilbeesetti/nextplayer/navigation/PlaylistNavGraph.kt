@@ -21,6 +21,7 @@ import dev.anilbeesetti.nextplayer.settings.navigation.navigateToSettings
 fun EntryProviderScope<NavKey>.playlistNavGraph(
     context: Context,
     backStack: NavBackStack<NavKey>,
+    onPlayAudioPlaylist: (playlistId: Long, startUri: Uri, itemId: Long) -> Boolean = { _, _, _ -> false },
 ) {
     playlistListEntry(
         onPlaylistClick = backStack::navigateToPlaylistDetail,
@@ -47,11 +48,13 @@ fun EntryProviderScope<NavKey>.playlistNavGraph(
     playlistDetailEntry(
         onNavigateUp = { backStack.removeLastIfNotRoot() },
         onPlayPlaylist = { playlistId, startUri, itemId ->
-            context.startPlaylistPlayback(
-                playlistId = playlistId,
-                startUri = startUri,
-                itemId = itemId,
-            )
+            if (!onPlayAudioPlaylist(playlistId, startUri, itemId)) {
+                context.startPlaylistPlayback(
+                    playlistId = playlistId,
+                    startUri = startUri,
+                    itemId = itemId,
+                )
+            }
         },
     )
 }
