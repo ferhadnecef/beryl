@@ -368,6 +368,11 @@ private fun VaultPinContent(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
+                    androidx.compose.material3.TextButton(
+                        onClick = { showPinKeypad = true },
+                    ) {
+                        Text(text = stringResource(R.string.use_vault_pin))
+                    }
                 }
             }
         }

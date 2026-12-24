@@ -156,6 +156,7 @@ internal fun VaultBiometricPrompt(
     LaunchedEffect(key1 = prompt, key2 = trigger) {
         if (trigger > lastHandledTrigger) {
             lastHandledTrigger = trigger
+            kotlinx.coroutines.delay(250)
             active = true
             prompt.authenticate(promptInfo)
         }
