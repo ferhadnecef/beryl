@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -104,7 +105,7 @@ private fun FolderListItem(
     onLongClick: (() -> Unit)? = null,
 ) {
     NextSegmentedListItem(
-        modifier = modifier,
+        modifier = modifier.height(76.dp),
         selected = selected,
         contentPadding = PaddingValues(8.dp),
         colors = ListItemDefaults.segmentedColors(
@@ -133,13 +134,7 @@ private fun FolderListItem(
                     contentDescription = "",
                     tint = MaterialTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier
-                        .width(
-                            width = min(
-                                76.dp,
-                                b =
-                                    LocalConfiguration.current.screenWidthDp.dp * 0.25f,
-                            ),
-                        )
+                        .width(56.dp)
                         .aspectRatio(ratio = 20 / 17f),
                 )
 
@@ -167,19 +162,19 @@ private fun FolderListItem(
         content = {
             Text(
                 text = folder.name,
-                maxLines = 2,
+                maxLines = 1,
                 style = MaterialTheme.typography.titleMedium,
                 overflow = TextOverflow.Ellipsis,
             )
         },
         supportingContent = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 if (preferences.showPathField) {
                     Text(
                         text = folder.path.substringBeforeLast(delimiter = "/"),
-                        maxLines = 2,
+                        maxLines = 1,
                         style = MaterialTheme.typography.bodySmall,
                         overflow = TextOverflow.Ellipsis,
                     )

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -659,6 +660,7 @@ private fun PlaylistVideoRow(
     NextSegmentedListItem(
         modifier = modifier
             .fillMaxWidth()
+            .height(76.dp)
             .focusRequester(focusRequester = rowFocusRequester)
             .focusProperties {
                 if (isTv) right = overflowFocusRequester
@@ -686,13 +688,7 @@ private fun PlaylistVideoRow(
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     } else {
                         Modifier
-                            .width(
-                                width = min(
-                                    100.dp,
-                                    b =
-                                        LocalConfiguration.current.screenWidthDp.dp * 0.30f,
-                                ),
-                            )
+                            .width(76.dp)
                             .aspectRatio(ratio = 16f / 10f)
                             .clip(MaterialTheme.shapes.small)
                             .background(MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp))
@@ -733,7 +729,7 @@ private fun PlaylistVideoRow(
         content = {
             Text(
                 text = item.displayTitle,
-                maxLines = 2,
+                maxLines = 1,
                 style = MaterialTheme.typography.titleMedium,
                 overflow = TextOverflow.Ellipsis,
             )

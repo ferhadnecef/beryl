@@ -42,7 +42,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -60,7 +63,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateMap
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -327,6 +332,34 @@ class MainActivity : FragmentActivity() {
                                 ) { entry.Content() }
                             }
                         }
+                        val pagerState = rememberPagerState(
+                            initialPage = navState.selectedIndex.coerceIn(
+                                0,
+                                (navState.destinations.size - 1).coerceAtLeast(0),
+                            ),
+                            pageCount = { navState.destinations.size },
+                        )
+                        LaunchedEffect(navState.selectedIndex, navState.destinations.size) {
+                            val target = navState.selectedIndex.coerceIn(
+                                0,
+                                (navState.destinations.size - 1).coerceAtLeast(0),
+                            )
+                            if (pagerState.currentPage != target && !pagerState.isScrollInProgress) {
+                                pagerState.animateScrollToPage(target)
+                            }
+                        }
+                        LaunchedEffect(pagerState, navState.destinations) {
+                            snapshotFlow { pagerState.settledPage }
+                                .distinctUntilChanged()
+                                .collect { page ->
+                                    if (page in navState.destinations.indices && navState.selectedIndex != page) {
+                                        navState.selectedIndex = page
+                                    }
+                                }
+                        }
+                        val isTv = LocalContext.current.isTelevision
+                        val canSwipeTabs = !isTv && navState.currentStack.size == 1 && showTopLevelBottomBar
+
                         CompositionLocalProvider(
                             LocalNavigationBottomPadding provides
                                 layoutPaddingValues.calculateBottomPadding(),
@@ -340,32 +373,42 @@ class MainActivity : FragmentActivity() {
                                 }
                             },
                         ) {
-                            NavDisplay(
-                                entries = navState.rememberEntries(
-                                    entryProvider = provider,
-                                    entryDecorator = navigationInsetsDecorator,
-                                ),
-                                onBack = { navState.goBack() },
-                                transitionSpec = {
-                                    navState.navigationTransition(
-                                        initialState = initialState,
-                                        targetState = targetState,
-                                    )
-                                },
-                                popTransitionSpec = {
-                                    navState.navigationTransition(
-                                        initialState = initialState,
-                                        targetState = targetState,
-                                    )
-                                },
-                                predictivePopTransitionSpec = {
-                                    navState.navigationTransition(
-                                        initialState = initialState,
-                                        targetState = targetState,
-                                        isPredictive = true,
-                                    )
-                                },
-                            )
+                            HorizontalPager(
+                                state = pagerState,
+                                userScrollEnabled = canSwipeTabs,
+                                beyondViewportPageCount = 1,
+                                key = { navState.destinations[it].route.toString() },
+                                modifier = Modifier.fillMaxSize(),
+                            ) { pageIndex ->
+                                val dest = navState.destinations[pageIndex]
+                                NavDisplay(
+                                    entries = navState.rememberEntriesFor(
+                                        route = dest.route,
+                                        entryProvider = provider,
+                                        entryDecorator = navigationInsetsDecorator,
+                                    ),
+                                    onBack = { navState.goBack() },
+                                    transitionSpec = {
+                                        navState.navigationTransition(
+                                            initialState = initialState,
+                                            targetState = targetState,
+                                        )
+                                    },
+                                    popTransitionSpec = {
+                                        navState.navigationTransition(
+                                            initialState = initialState,
+                                            targetState = targetState,
+                                        )
+                                    },
+                                    predictivePopTransitionSpec = {
+                                        navState.navigationTransition(
+                                            initialState = initialState,
+                                            targetState = targetState,
+                                            isPredictive = true,
+                                        )
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -489,39 +532,6 @@ fun NavigationLayout(
                     modifier = Modifier
                         .fillMaxWidth()
                         .nestedScroll(navScrollConnection)
-                        .thenIf(condition = showNavigation && showBottomBar) {
-                            pointerInput(state.destinations, state.selectedIndex) {
-                                var totalDrag = 0f
-                                var switched = false
-                                val thresholdPx = 88.dp.toPx()
-                                detectHorizontalDragGestures(
-                                    onDragStart = {
-                                        totalDrag = 0f
-                                        switched = false
-                                    },
-                                    onDragEnd = {
-                                        totalDrag = 0f
-                                        switched = false
-                                    },
-                                    onDragCancel = {
-                                        totalDrag = 0f
-                                        switched = false
-                                    },
-                                    onHorizontalDrag = { _, dragAmount ->
-                                        if (switched) return@detectHorizontalDragGestures
-                                        totalDrag += dragAmount
-                                        val idx = state.selectedIndex
-                                        if (totalDrag < -thresholdPx && idx < state.destinations.lastIndex) {
-                                            state.switchTo(state.destinations[idx + 1].route)
-                                            switched = true
-                                        } else if (totalDrag > thresholdPx && idx > 0) {
-                                            state.switchTo(state.destinations[idx - 1].route)
-                                            switched = true
-                                        }
-                                    },
-                                )
-                            }
-                        }
                         .thenIf(condition = isTv) {
                             // The FAB sits outside screen content, whose full-height focus groups
                             // overlap it. Enter the content explicitly instead of searching the rail.

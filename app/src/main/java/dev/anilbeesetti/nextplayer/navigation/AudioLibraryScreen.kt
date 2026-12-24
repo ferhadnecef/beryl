@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -599,6 +600,7 @@ fun AudioLibraryScreen(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .height(76.dp)
                             .clip(RoundedCornerShape(16.dp))
                             .combinedClickable(
                                 onClick = {
@@ -624,7 +626,7 @@ fun AudioLibraryScreen(
                         shape = RoundedCornerShape(16.dp),
                     ) {
                         Row(
-                                modifier = Modifier.padding(14.dp),
+                                modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Box(
@@ -639,7 +641,7 @@ fun AudioLibraryScreen(
                                             MaterialTheme.colorScheme.surfaceContainerHigh
                                         },
                                         modifier = Modifier
-                                            .width(48.dp)
+                                            .width(56.dp)
                                             .aspectRatio(20 / 17f),
                                     )
                                     if (isPinned) {
@@ -694,6 +696,7 @@ fun AudioLibraryScreen(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .height(76.dp)
                             .clip(RoundedCornerShape(16.dp))
                             .combinedClickable(
                                 onClick = {
@@ -720,7 +723,7 @@ fun AudioLibraryScreen(
                         shape = RoundedCornerShape(16.dp),
                     ) {
                         Row(
-                            modifier = Modifier.padding(12.dp),
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             AudioTrackArtwork(

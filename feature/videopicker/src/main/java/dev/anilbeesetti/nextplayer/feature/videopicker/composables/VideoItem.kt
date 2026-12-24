@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -119,7 +120,7 @@ fun VideoListItem(
     val showResolution = preferences.showResolutionField && video.height > 0
 
     NextSegmentedListItem(
-        modifier = modifier,
+        modifier = modifier.height(76.dp),
         selected = selected,
         contentPadding = PaddingValues(8.dp),
         colors = ListItemDefaults.segmentedColors(
@@ -143,14 +144,7 @@ fun VideoListItem(
             ThumbnailView(
                 video = video,
                 preferences = preferences,
-                modifier = Modifier
-                    .width(
-                        width = min(
-                            150.dp,
-                            b =
-                                LocalConfiguration.current.screenWidthDp.dp * 0.35f,
-                        ),
-                    ),
+                modifier = Modifier.width(76.dp),
             )
         },
         content = {
@@ -160,7 +154,7 @@ fun VideoListItem(
                 } else {
                     video.displayName
                 },
-                maxLines = 2,
+                maxLines = 1,
                 style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
                 overflow = TextOverflow.Ellipsis,
             )
@@ -168,12 +162,12 @@ fun VideoListItem(
         supportingContent = if (showPath || showSize || showResolution) {
             {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     if (showPath) {
                         Text(
                             text = path,
-                            maxLines = 2,
+                            maxLines = 1,
                             style = MaterialTheme.typography.bodySmall,
                             overflow = TextOverflow.Ellipsis,
                         )

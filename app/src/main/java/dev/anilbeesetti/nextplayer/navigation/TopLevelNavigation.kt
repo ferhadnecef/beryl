@@ -261,6 +261,21 @@ class TopLevelNavState(
     }
 
     @Composable
+    fun rememberEntriesFor(
+        route: NavKey,
+        entryProvider: (NavKey) -> NavEntry<NavKey>,
+        entryDecorator: NavEntryDecorator<NavKey>,
+    ): SnapshotStateList<NavEntry<NavKey>> = rememberDecoratedNavEntries(
+        backStack = backStacks.getValue(route),
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),
+            entryDecorator,
+        ),
+        entryProvider = entryProvider,
+    ).toMutableStateList()
+
+    @Composable
     fun rememberEntries(
         entryProvider: (NavKey) -> NavEntry<NavKey>,
         entryDecorator: NavEntryDecorator<NavKey>,
