@@ -3,8 +3,16 @@ package dev.anilbeesetti.nextplayer.feature.videopicker.screens.vault
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
@@ -58,6 +66,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -70,6 +84,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
@@ -138,6 +153,16 @@ fun VaultScreen(viewModel: VaultViewModel) {
 
 @Composable
 internal fun VaultScreenContent(state: VaultUiState, onAction: (VaultAction) -> Unit) {
+    var showBiometricSuccess by remember { mutableStateOf(false) }
+
+    LaunchedEffect(showBiometricSuccess) {
+        if (showBiometricSuccess) {
+            delay(620)
+            showBiometricSuccess = false
+            onAction(VaultAction.BiometricAuthenticated)
+        }
+    }
+
     when (state.stage) {
         VaultStage.LOADING -> CenterCircularProgressBar()
 
@@ -148,7 +173,7 @@ internal fun VaultScreenContent(state: VaultUiState, onAction: (VaultAction) -> 
             errorMessage = stringResource(R.string.incorrect_pin),
             onSubmit = { onAction(VaultAction.SubmitUnlockPin(pin = it)) },
             onBiometricAuthenticated = if (state.biometricEnabled) {
-                { onAction(VaultAction.BiometricAuthenticated) }
+                { showBiometricSuccess = true }
             } else {
                 null
             },
@@ -184,6 +209,80 @@ internal fun VaultScreenContent(state: VaultUiState, onAction: (VaultAction) -> 
 
     if (state.isUnhiding) {
         VaultProgressDialog(message = stringResource(R.string.unhiding_videos_in_progress))
+    }
+
+    AnimatedVisibility(
+        visible = showBiometricSuccess,
+        enter = fadeIn(tween(180)) + scaleIn(tween(220, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)), initialScale = 0.88f),
+        exit = fadeOut(tween(160)) + scaleOut(tween(160), targetScale = 1.04f),
+    ) {
+        VaultUnlockSuccessOverlay()
+    }
+}
+
+@Composable
+private fun VaultUnlockSuccessOverlay() {
+    val circleProgress = remember { Animatable(0f) }
+    val checkProgress = remember { Animatable(0f) }
+    val accentColor = Color(0xFF10B981)
+
+    LaunchedEffect(Unit) {
+        circleProgress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 280, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)),
+        )
+        checkProgress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 220, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)),
+        )
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Canvas(modifier = Modifier.size(84.dp)) {
+                val strokeWidth = 3.5.dp.toPx()
+                drawArc(
+                    color = accentColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f * circleProgress.value,
+                    useCenter = false,
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                )
+                if (checkProgress.value > 0f) {
+                    val fullCheck = Path().apply {
+                        moveTo(size.width * 0.28f, size.height * 0.52f)
+                        lineTo(size.width * 0.44f, size.height * 0.67f)
+                        lineTo(size.width * 0.72f, size.height * 0.36f)
+                    }
+                    val partialCheck = Path()
+                    val pm = PathMeasure().apply { setPath(fullCheck, false) }
+                    pm.getSegment(0f, pm.length * checkProgress.value, partialCheck, true)
+                    drawPath(
+                        path = partialCheck,
+                        color = accentColor,
+                        style = Stroke(
+                            width = strokeWidth,
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round,
+                        ),
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.done),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
     }
 }
 

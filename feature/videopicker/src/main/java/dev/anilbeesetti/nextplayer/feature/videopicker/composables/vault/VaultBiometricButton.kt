@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -62,11 +63,13 @@ internal fun rememberVaultBiometricAvailable(): Boolean {
     val manager = remember(activity) { BiometricManager.from(activity) }
     var available by remember(manager) {
         mutableStateOf(
-            value = manager.canAuthenticate(BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS,
+            value = manager.canAuthenticate(BIOMETRIC_STRONG or BIOMETRIC_WEAK) ==
+                BiometricManager.BIOMETRIC_SUCCESS,
         )
     }
     LifecycleResumeEffect(key1 = manager) {
-        available = manager.canAuthenticate(BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
+        available = manager.canAuthenticate(BIOMETRIC_STRONG or BIOMETRIC_WEAK) ==
+            BiometricManager.BIOMETRIC_SUCCESS
         onPauseOrDispose {}
     }
     return available
@@ -118,7 +121,8 @@ internal fun VaultBiometricPrompt(
     ) {
         BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
-            .setAllowedAuthenticators(BIOMETRIC_STRONG)
+            .setAllowedAuthenticators(BIOMETRIC_STRONG or BIOMETRIC_WEAK)
+            .setConfirmationRequired(false)
             .setNegativeButtonText(negativeButtonText)
             .build()
     }
