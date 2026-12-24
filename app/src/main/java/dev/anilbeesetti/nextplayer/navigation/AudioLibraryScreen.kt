@@ -594,7 +594,7 @@ fun AudioLibraryScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(folders, key = { it.key }) { (folderName, itemsInFolder) ->
+                items(folders, key = { it.key }, contentType = { "audio_folder" }) { (folderName, itemsInFolder) ->
                     val isPinned = folderName in pinnedFolders
 
                     Surface(
@@ -691,7 +691,7 @@ fun AudioLibraryScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(filtered.indices.toList(), key = { filtered[it].uri.toString() }) { idx ->
+                items(filtered.indices.toList(), key = { filtered[it].uri.toString() }, contentType = { "audio_track" }) { idx ->
                     val track = filtered[idx]
                     Surface(
                         modifier = Modifier
@@ -1167,6 +1167,7 @@ fun AudioLibraryScreen(
 private var cachedAudioTracks: List<AudioTrackItem> = emptyList()
 
 private val audioArtworkCache = LruCache<Long, ImageBitmap>(120)
+private val missingAudioArtworkIds = java.util.Collections.synchronizedSet(HashSet<Long>())
 
 @Composable
 private fun AudioTrackArtwork(
@@ -1179,7 +1180,11 @@ private fun AudioTrackArtwork(
     }
 
     LaunchedEffect(albumId) {
-        if (albumId > 0L && artwork == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        if (albumId > 0L &&
+            artwork == null &&
+            albumId !in missingAudioArtworkIds &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        ) {
             val loaded = withContext(Dispatchers.IO) {
                 runCatching {
                     val albumUri = ContentUris.withAppendedId(
@@ -1192,6 +1197,8 @@ private fun AudioTrackArtwork(
             if (loaded != null) {
                 audioArtworkCache.put(albumId, loaded)
                 artwork = loaded
+            } else {
+                missingAudioArtworkIds.add(albumId)
             }
         }
     }

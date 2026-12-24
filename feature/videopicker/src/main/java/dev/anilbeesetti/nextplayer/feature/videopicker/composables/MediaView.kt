@@ -124,6 +124,7 @@ fun MediaView(
             itemsIndexed(
                 items = mediaHolder.folders,
                 key = { _, folder -> folder.path },
+                contentType = { _, _ -> "folder" },
                 span = { _, _ -> GridItemSpan(currentLineSpan = singleFolderSpan) },
             ) { index, folder ->
                 val selected by remember(selectionManager) {
@@ -175,6 +176,7 @@ fun MediaView(
             itemsIndexed(
                 items = mediaHolder.videos,
                 key = { _, video -> video.uriString },
+                contentType = { _, _ -> "video" },
                 span = { _, _ -> GridItemSpan(currentLineSpan = singleVideoSpan) },
             ) { index, video ->
                 val selected by remember(selectionManager) {
