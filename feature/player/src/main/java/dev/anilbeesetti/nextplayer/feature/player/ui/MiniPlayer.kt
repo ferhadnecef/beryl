@@ -275,126 +275,128 @@ fun MiniPlayer(
             tonalElevation = 4.dp,
             shadowElevation = if (isGlass) 0.dp else 4.dp,
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (audioState.artworkBitmap != null) {
-                        Image(
-                            bitmap = audioState.artworkBitmap,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(40.dp),
-                        )
-                    } else {
-                        Icon(
-                            imageVector = NextIcons.Audio,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(20.dp),
-                        )
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (audioState.artworkBitmap != null) {
+                            Image(
+                                bitmap = audioState.artworkBitmap,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(34.dp),
+                            )
+                        } else {
+                            Icon(
+                                imageVector = NextIcons.Audio,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
-                }
 
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = audioState.title.ifBlank { "Audio" },
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (audioState.artist.isNotBlank()) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = audioState.artist,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = audioState.title.ifBlank { "Audio" },
+                            style = MaterialTheme.typography.titleSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        if (audioState.artist.isNotBlank()) {
+                            Text(
+                                text = audioState.artist,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+
+                    IconButton(
+                        onClick = {
+                            controller?.let {
+                                it.stop()
+                                it.clearMediaItems()
+                            }
+                        },
+                        modifier = Modifier.size(32.dp),
+                    ) {
+                        Icon(
+                            imageVector = NextIcons.Close,
+                            contentDescription = stringResource(coreUiR.string.cancel),
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
                 }
 
-                if (audioState.hasPrevious) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     IconButton(
                         onClick = { controller?.seekToPreviousMediaItem() },
+                        enabled = audioState.hasPrevious,
                         modifier = Modifier.size(36.dp),
                     ) {
                         Icon(
                             painter = painterResource(coreUiR.drawable.ic_skip_prev),
                             contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface.copy(
+                                alpha = if (audioState.hasPrevious) 1f else 0.35f,
+                            ),
                             modifier = Modifier.size(22.dp),
                         )
                     }
-                }
 
-                IconButton(
-                    onClick = {
-                        controller?.let {
-                            if (it.isPlaying) it.pause() else it.play()
-                        }
-                    },
-                    modifier = Modifier.size(36.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            if (audioState.isPlaying) coreUiR.drawable.ic_pause else coreUiR.drawable.ic_play,
-                        ),
-                        contentDescription = stringResource(coreUiR.string.play_pause),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
+                    IconButton(
+                        onClick = {
+                            controller?.let {
+                                if (it.isPlaying) it.pause() else it.play()
+                            }
+                        },
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(
+                                if (audioState.isPlaying) coreUiR.drawable.ic_pause else coreUiR.drawable.ic_play,
+                            ),
+                            contentDescription = stringResource(coreUiR.string.play_pause),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
 
-                if (audioState.hasNext) {
                     IconButton(
                         onClick = { controller?.seekToNext() },
+                        enabled = audioState.hasNext,
                         modifier = Modifier.size(36.dp),
                     ) {
                         Icon(
                             painter = painterResource(coreUiR.drawable.ic_skip_next),
                             contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface.copy(
+                                alpha = if (audioState.hasNext) 1f else 0.35f,
+                            ),
                             modifier = Modifier.size(22.dp),
                         )
                     }
-                }
-
-                if (audioState.hasPrevious) {
-                    IconButton(
-                        onClick = { controller?.seekToPreviousMediaItem() },
-                        modifier = Modifier.size(36.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(coreUiR.drawable.ic_skip_prev),
-                            contentDescription = null,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                }
-
-                IconButton(
-                    onClick = {
-                        controller?.let {
-                            it.stop()
-                            it.clearMediaItems()
-                        }
-                    },
-                    modifier = Modifier.size(32.dp),
-                ) {
-                    Icon(
-                        imageVector = NextIcons.Close,
-                        contentDescription = stringResource(coreUiR.string.cancel),
-                        modifier = Modifier.size(18.dp),
-                    )
                 }
             }
         }
