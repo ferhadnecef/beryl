@@ -3,10 +3,6 @@ package dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
@@ -19,7 +15,6 @@ internal fun VaultSettingsDialog(
     onDismiss: () -> Unit,
 ) {
     val available = rememberVaultBiometricAvailable()
-    var authenticating by rememberSaveable { mutableStateOf(value = false) }
 
     NextDialog(
         onDismissRequest = onDismiss,
@@ -35,11 +30,11 @@ internal fun VaultSettingsDialog(
                     },
                 ),
                 isChecked = biometricEnabled,
-                enabled = !authenticating && (biometricEnabled || available),
+                enabled = biometricEnabled || available,
                 isFirstItem = true,
                 isLastItem = true,
                 onClick = {
-                    if (biometricEnabled) onBiometricEnabledChange(false) else authenticating = true
+                    onBiometricEnabledChange(!biometricEnabled)
                 },
             )
         },
@@ -47,15 +42,4 @@ internal fun VaultSettingsDialog(
             TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.done)) }
         },
     )
-
-    if (authenticating) {
-        VaultBiometricPrompt(
-            title = stringResource(R.string.enable_biometric_unlock),
-            negativeButtonText = stringResource(R.string.cancel),
-            onResult = { authenticated ->
-                authenticating = false
-                if (authenticated) onBiometricEnabledChange(true)
-            },
-        )
-    }
 }

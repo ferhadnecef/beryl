@@ -30,8 +30,15 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 
 @Composable
-internal fun VaultBiometricButton(onAuthenticated: () -> Unit, modifier: Modifier = Modifier) {
-    if (!rememberVaultBiometricAvailable()) return
+internal fun VaultBiometricButton(
+    onAuthenticated: () -> Unit,
+    modifier: Modifier = Modifier,
+    onDismissed: () -> Unit = {},
+) {
+    if (!rememberVaultBiometricAvailable()) {
+        LaunchedEffect(Unit) { onDismissed() }
+        return
+    }
 
     var promptTrigger by rememberSaveable { mutableIntStateOf(value = 1) }
     VaultBiometricPrompt(
@@ -39,7 +46,7 @@ internal fun VaultBiometricButton(onAuthenticated: () -> Unit, modifier: Modifie
         negativeButtonText = stringResource(R.string.use_vault_pin),
         trigger = promptTrigger,
         onResult = { authenticated ->
-            if (authenticated) onAuthenticated()
+            if (authenticated) onAuthenticated() else onDismissed()
         },
     )
 
