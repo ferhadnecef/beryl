@@ -128,12 +128,17 @@ private fun FolderListItem(
         onClick = onClick,
         onLongClick = onLongClick,
         leadingContent = {
-            Box(modifier = Modifier.padding(horizontal = 8.dp)) {
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 8.dp)
+                    .width(60.dp),
+            ) {
                 Icon(
                     imageVector = ImageVector.vectorResource(id = R.drawable.folder_thumb),
                     contentDescription = "",
                     tint = MaterialTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier
+                        .align(Alignment.Center)
                         .width(56.dp)
                         .aspectRatio(ratio = 20 / 17f),
                 )
@@ -142,8 +147,7 @@ private fun FolderListItem(
                     InfoChip(
                         text = Utils.formatDurationMillis(folder.totalDuration),
                         modifier = Modifier
-                            .padding(5.dp)
-                            .padding(bottom = 3.dp)
+                            .padding(end = 2.dp, bottom = 3.dp)
                             .align(Alignment.BottomEnd),
                         backgroundColor = Color.Black.copy(alpha = 0.6f),
                         contentColor = Color.White,
