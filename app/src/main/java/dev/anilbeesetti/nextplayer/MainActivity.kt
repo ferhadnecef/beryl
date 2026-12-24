@@ -353,7 +353,7 @@ class MainActivity : FragmentActivity() {
                                 .distinctUntilChanged()
                                 .collect { page ->
                                     if (page in navState.destinations.indices && navState.selectedIndex != page) {
-                                        navState.selectedIndex = page
+                                        navState.switchTo(navState.destinations[page].route)
                                     }
                                 }
                         }
