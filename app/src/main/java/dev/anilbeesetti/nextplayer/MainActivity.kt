@@ -110,6 +110,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.LocalTopLevelFabSetter
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabState
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.service.EXTRA_EXPAND_MINI_PLAYER
 import dev.anilbeesetti.nextplayer.feature.player.ui.MiniAudioTrack
 import dev.anilbeesetti.nextplayer.feature.player.ui.MiniPlayer
 import dev.anilbeesetti.nextplayer.feature.player.ui.MiniPlayerFullOverlay
@@ -144,12 +145,16 @@ class MainActivity : FragmentActivity() {
     private val viewModel: MainViewModel by viewModel()
 
     private var pendingPlaylistId by mutableStateOf<Long?>(value = null)
+    private var pendingExpandMiniPlayer by mutableStateOf(value = false)
     private var darkSystemBars = false
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         pendingPlaylistId = PlaylistShortcut.playlistId(intent = intent)
+        if (intent.getBooleanExtra(EXTRA_EXPAND_MINI_PLAYER, false)) {
+            pendingExpandMiniPlayer = true
+        }
     }
 
     @OptIn(ExperimentalPermissionsApi::class)
@@ -157,6 +162,9 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) {
             pendingPlaylistId = PlaylistShortcut.playlistId(intent = intent)
+            if (intent.getBooleanExtra(EXTRA_EXPAND_MINI_PLAYER, false)) {
+                pendingExpandMiniPlayer = true
+            }
         }
         systemService.initialize(activity = this@MainActivity)
         mediaOperationsService.initialize(activity = this@MainActivity)
@@ -355,6 +363,8 @@ class MainActivity : FragmentActivity() {
                         state = navState,
                         fabStates = topLevelFabStates,
                         showBottomBar = showTopLevelBottomBar,
+                        expandAudioPlayer = pendingExpandMiniPlayer,
+                        onExpandAudioPlayerConsumed = { pendingExpandMiniPlayer = false },
                     ) { layoutPaddingValues ->
                         val railPadding = layoutPaddingValues.calculateStartPadding(
                             LocalLayoutDirection.current,
@@ -470,6 +480,8 @@ fun NavigationLayout(
     state: TopLevelNavState,
     fabStates: SnapshotStateMap<String, TopLevelFabState>,
     showBottomBar: Boolean,
+    expandAudioPlayer: Boolean = false,
+    onExpandAudioPlayerConsumed: () -> Unit = {},
     windowSizeClass: WindowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass,
     content: @Composable (PaddingValues) -> Unit,
 ) {
@@ -492,6 +504,12 @@ fun NavigationLayout(
     LaunchedEffect(key1 = selectedFabState) { selectedFabState?.let { displayedFabState = it } }
     var isBottomBarCompact by remember { mutableStateOf(false) }
     var showFullAudioPlayer by remember { mutableStateOf(false) }
+    LaunchedEffect(expandAudioPlayer) {
+        if (expandAudioPlayer) {
+            showFullAudioPlayer = true
+            onExpandAudioPlayerConsumed()
+        }
+    }
     LaunchedEffect(state.topLevelRoute) { isBottomBarCompact = false }
     val navScrollConnection = remember {
         var accumulatedDelta = 0f

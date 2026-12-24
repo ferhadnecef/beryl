@@ -84,6 +84,7 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudio
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudioIndex
 import dev.anilbeesetti.nextplayer.feature.player.extensions.ffmpegExtraction
 import dev.anilbeesetti.nextplayer.feature.player.extensions.getManuallySelectedTrackIndex
+import dev.anilbeesetti.nextplayer.feature.player.extensions.isAudioOnlyPlayback
 import dev.anilbeesetti.nextplayer.feature.player.extensions.positionMs
 import dev.anilbeesetti.nextplayer.feature.player.extensions.reloadCurrentMediaItem
 import dev.anilbeesetti.nextplayer.feature.player.extensions.setExtras
@@ -429,6 +430,7 @@ class PlayerService : MediaSessionService() {
 
         override fun onTracksChanged(tracks: Tracks) {
             super.onTracksChanged(tracks)
+            updateSessionActivity()
             serviceScope.launch {
                 mediaSession?.player?.currentTracks?.let(block = ::handleUnsupportedTracks)
             }
@@ -1325,17 +1327,7 @@ class PlayerService : MediaSessionService() {
                         false,
                     ),
                 )
-                setSessionActivity(
-                    PendingIntent.getActivity(
-                        this@PlayerService,
-                        0,
-                        Intent(
-                            this@PlayerService,
-                            PlayerActivity::class.java,
-                        ),
-                        PendingIntent.FLAG_IMMUTABLE,
-                    ),
-                )
+                setSessionActivity(buildSessionPendingIntent(isAudio = false))
                 setCallback(mediaSessionCallback)
                 setCustomLayout(
                     listOf(
@@ -1348,9 +1340,33 @@ class PlayerService : MediaSessionService() {
                     ),
                 )
             }.build()
+            updateSessionActivity()
         } catch (e: Exception) {
             e.printStackTrace()
         }
+    }
+
+    private fun buildSessionPendingIntent(isAudio: Boolean): PendingIntent {
+        val targetIntent = if (isAudio) {
+            (packageManager.getLaunchIntentForPackage(packageName)
+                ?: Intent(this, PlayerActivity::class.java)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                putExtra(EXTRA_EXPAND_MINI_PLAYER, true)
+            }
+        } else {
+            Intent(this, PlayerActivity::class.java)
+        }
+        return PendingIntent.getActivity(
+            this,
+            if (isAudio) 1 else 0,
+            targetIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    private fun updateSessionActivity() {
+        val session = mediaSession ?: return
+        session.setSessionActivity(buildSessionPendingIntent(isAudio = session.player.isAudioOnlyPlayback()))
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -1954,6 +1970,7 @@ private val DecoderTrackType.mediaTrackType: Int
 private const val DECODER_RESTART_WINDOW_MS = 5_000L
 private const val DECODER_LOG_TAG = "Decoder"
 private const val MAX_SESSION_ARTWORK_SIZE = 500
+const val EXTRA_EXPAND_MINI_PLAYER = "extra_expand_mini_player"
 
 @get:UnstableApi
 @set:UnstableApi
