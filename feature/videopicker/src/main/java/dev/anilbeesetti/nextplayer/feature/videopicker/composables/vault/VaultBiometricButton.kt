@@ -40,19 +40,21 @@ internal fun VaultBiometricButton(
         return
     }
 
-    var promptTrigger by remember { mutableIntStateOf(value = 1) }
-    VaultBiometricPrompt(
-        title = stringResource(R.string.open_vault),
-        negativeButtonText = stringResource(R.string.use_vault_pin),
-        trigger = promptTrigger,
-        onResult = { authenticated ->
-            if (authenticated) onAuthenticated() else onDismissed()
-        },
-    )
+    var showPrompt by remember { mutableStateOf(value = true) }
+    if (showPrompt) {
+        VaultBiometricPrompt(
+            title = stringResource(R.string.open_vault),
+            negativeButtonText = stringResource(R.string.use_vault_pin),
+            onResult = { authenticated ->
+                showPrompt = false
+                if (authenticated) onAuthenticated() else onDismissed()
+            },
+        )
+    }
 
     TextButton(
         modifier = modifier,
-        onClick = { promptTrigger++ },
+        onClick = { showPrompt = true },
     ) {
         Icon(
             imageVector = NextIcons.Fingerprint,
@@ -86,7 +88,6 @@ internal fun VaultBiometricPrompt(
     title: String,
     negativeButtonText: String,
     onResult: (Boolean) -> Unit,
-    trigger: Int = 1,
 ) {
     val activity = LocalActivity.current as? FragmentActivity ?: return
 
@@ -108,12 +109,11 @@ internal fun VaultBiometricPrompt(
                     if (!active) return
                     active = false
                     if (errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON &&
-                        errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
-                        errorCode != BiometricPrompt.ERROR_CANCELED
+                        errorCode != BiometricPrompt.ERROR_USER_CANCELED
                     ) {
                         Toast.makeText(
                             activity,
-                            errString,
+                            "$errString ($errorCode)",
                             Toast.LENGTH_SHORT,
                         ).show()
                     }
@@ -152,11 +152,10 @@ internal fun VaultBiometricPrompt(
         }
     }
 
-    var lastHandledTrigger by remember { mutableIntStateOf(value = 0) }
-    LaunchedEffect(key1 = prompt, key2 = trigger) {
-        if (trigger > lastHandledTrigger) {
-            lastHandledTrigger = trigger
-            active = true
+    var prompted by remember { mutableStateOf(value = false) }
+    LaunchedEffect(key1 = prompt) {
+        if (!prompted) {
+            prompted = true
             prompt.authenticate(promptInfo)
         }
     }
