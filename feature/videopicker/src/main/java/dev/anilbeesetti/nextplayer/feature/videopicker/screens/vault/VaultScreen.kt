@@ -2,9 +2,12 @@ package dev.anilbeesetti.nextplayer.feature.videopicker.screens.vault
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -12,6 +15,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -62,6 +66,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -84,7 +89,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
@@ -157,56 +164,67 @@ internal fun VaultScreenContent(state: VaultUiState, onAction: (VaultAction) -> 
 
     LaunchedEffect(showBiometricSuccess) {
         if (showBiometricSuccess) {
-            delay(550)
+            delay(760)
             showBiometricSuccess = false
         }
     }
 
-    when (state.stage) {
-        VaultStage.LOADING -> CenterCircularProgressBar()
+    val stageEase = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+    AnimatedContent(
+        targetState = state.stage,
+        transitionSpec = {
+            (fadeIn(tween(260, easing = stageEase)) +
+                scaleIn(tween(280, easing = stageEase), initialScale = 0.97f)) togetherWith
+                fadeOut(tween(180, easing = stageEase))
+        },
+        label = "vaultStage",
+    ) { stage ->
+        when (stage) {
+            VaultStage.LOADING -> CenterCircularProgressBar()
 
-        VaultStage.LOCKED -> VaultPinContent(
-            title = stringResource(R.string.enter_vault_pin),
-            description = stringResource(R.string.enter_vault_pin_description),
-            pinErrorCount = state.pinErrorCount,
-            errorMessage = stringResource(R.string.incorrect_pin),
-            onSubmit = { onAction(VaultAction.SubmitUnlockPin(pin = it)) },
-            onBiometricAuthenticated = if (state.biometricEnabled) {
-                {
-                    showBiometricSuccess = true
-                    onAction(VaultAction.BiometricAuthenticated)
-                }
-            } else {
-                null
-            },
-            onNavigateUp = { onAction(VaultAction.NavigateUp) },
-        )
+            VaultStage.LOCKED -> VaultPinContent(
+                title = stringResource(R.string.enter_vault_pin),
+                description = stringResource(R.string.enter_vault_pin_description),
+                pinErrorCount = state.pinErrorCount,
+                errorMessage = stringResource(R.string.incorrect_pin),
+                onSubmit = { onAction(VaultAction.SubmitUnlockPin(pin = it)) },
+                onBiometricAuthenticated = if (state.biometricEnabled) {
+                    {
+                        showBiometricSuccess = true
+                        onAction(VaultAction.BiometricAuthenticated)
+                    }
+                } else {
+                    null
+                },
+                onNavigateUp = { onAction(VaultAction.NavigateUp) },
+            )
 
-        VaultStage.SET_PIN -> VaultPinContent(
-            title = stringResource(R.string.set_vault_pin),
-            description = stringResource(R.string.set_vault_pin_description),
-            pinErrorCount = state.setPinGeneration,
-            onSubmit = { onAction(VaultAction.SubmitNewPin(pin = it)) },
-            onNavigateUp = { onAction(VaultAction.NavigateUp) },
-        )
+            VaultStage.SET_PIN -> VaultPinContent(
+                title = stringResource(R.string.set_vault_pin),
+                description = stringResource(R.string.set_vault_pin_description),
+                pinErrorCount = state.setPinGeneration,
+                onSubmit = { onAction(VaultAction.SubmitNewPin(pin = it)) },
+                onNavigateUp = { onAction(VaultAction.NavigateUp) },
+            )
 
-        VaultStage.CONFIRM_PIN -> VaultPinContent(
-            title = stringResource(R.string.confirm_vault_pin),
-            description = stringResource(R.string.confirm_vault_pin_description),
-            pinErrorCount = state.pinErrorCount,
-            errorMessage = stringResource(R.string.pins_do_not_match),
-            onSubmit = { onAction(VaultAction.SubmitPinConfirmation(pin = it)) },
-            onNavigateUp = { onAction(VaultAction.NavigateUp) },
-        )
+            VaultStage.CONFIRM_PIN -> VaultPinContent(
+                title = stringResource(R.string.confirm_vault_pin),
+                description = stringResource(R.string.confirm_vault_pin_description),
+                pinErrorCount = state.pinErrorCount,
+                errorMessage = stringResource(R.string.pins_do_not_match),
+                onSubmit = { onAction(VaultAction.SubmitPinConfirmation(pin = it)) },
+                onNavigateUp = { onAction(VaultAction.NavigateUp) },
+            )
 
-        VaultStage.BIOMETRIC_SETUP -> VaultBiometricSetupDialog(
-            onComplete = { onAction(VaultAction.CompleteBiometricSetup(enabled = it)) },
-        )
+            VaultStage.BIOMETRIC_SETUP -> VaultBiometricSetupDialog(
+                onComplete = { onAction(VaultAction.CompleteBiometricSetup(enabled = it)) },
+            )
 
-        VaultStage.UNLOCKED -> VaultGalleryContent(
-            state = state,
-            onAction = onAction,
-        )
+            VaultStage.UNLOCKED -> VaultGalleryContent(
+                state = state,
+                onAction = onAction,
+            )
+        }
     }
 
     if (state.isUnhiding) {
@@ -215,8 +233,10 @@ internal fun VaultScreenContent(state: VaultUiState, onAction: (VaultAction) -> 
 
     AnimatedVisibility(
         visible = showBiometricSuccess,
-        enter = fadeIn(tween(180)) + scaleIn(tween(220, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)), initialScale = 0.88f),
-        exit = fadeOut(tween(160)) + scaleOut(tween(160), targetScale = 1.04f),
+        enter = fadeIn(tween(220, easing = stageEase)) +
+            scaleIn(tween(260, easing = stageEase), initialScale = 0.90f),
+        exit = fadeOut(tween(260, easing = stageEase)) +
+            scaleOut(tween(260, easing = stageEase), targetScale = 1.03f),
     ) {
         VaultUnlockSuccessOverlay()
     }
@@ -226,26 +246,49 @@ internal fun VaultScreenContent(state: VaultUiState, onAction: (VaultAction) -> 
 private fun VaultUnlockSuccessOverlay() {
     val circleProgress = remember { Animatable(0f) }
     val checkProgress = remember { Animatable(0f) }
+    val popScale = remember { Animatable(0.92f) }
     val accentColor = Color(0xFF10B981)
+    val drawEase = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
     LaunchedEffect(Unit) {
-        circleProgress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 280, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)),
-        )
-        checkProgress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 220, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)),
-        )
+        coroutineScope {
+            launch {
+                circleProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 340, easing = drawEase),
+                )
+            }
+            launch {
+                delay(130)
+                checkProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 260, easing = drawEase),
+                )
+            }
+            launch {
+                delay(240)
+                popScale.animateTo(
+                    targetValue = 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMediumLow,
+                    ),
+                )
+            }
+        }
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f)),
+            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.96f)),
         contentAlignment = Alignment.Center,
     ) {
         Column(
+            modifier = Modifier.graphicsLayer {
+                scaleX = popScale.value
+                scaleY = popScale.value
+            },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
