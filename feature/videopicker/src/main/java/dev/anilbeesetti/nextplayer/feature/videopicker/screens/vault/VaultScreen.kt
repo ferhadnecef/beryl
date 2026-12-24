@@ -299,10 +299,6 @@ private fun VaultPinContent(
     errorMessage: String = "",
     onBiometricAuthenticated: (() -> Unit)? = null,
 ) {
-    var showPinKeypad by rememberSaveable(onBiometricAuthenticated != null) {
-        mutableStateOf(onBiometricAuthenticated == null)
-    }
-
     Scaffold(
         topBar = {
             NextTopAppBar(
@@ -324,7 +320,6 @@ private fun VaultPinContent(
             onBiometricAuthenticated?.let { onAuthenticated ->
                 VaultBiometricButton(
                     onAuthenticated = onAuthenticated,
-                    onDismissed = { showPinKeypad = true },
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
@@ -337,45 +332,14 @@ private fun VaultPinContent(
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { padding ->
-        if (showPinKeypad) {
-            PinEntryContent(
-                modifier = Modifier.padding(paddingValues = padding),
-                title = title,
-                description = description,
-                pinErrorCount = pinErrorCount,
-                errorMessage = errorMessage,
-                onSubmit = onSubmit,
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues = padding),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(
-                        imageVector = NextIcons.Fingerprint,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(48.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.open_vault),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    androidx.compose.material3.TextButton(
-                        onClick = { showPinKeypad = true },
-                    ) {
-                        Text(text = stringResource(R.string.use_vault_pin))
-                    }
-                }
-            }
-        }
+        PinEntryContent(
+            modifier = Modifier.padding(paddingValues = padding),
+            title = title,
+            description = description,
+            pinErrorCount = pinErrorCount,
+            errorMessage = errorMessage,
+            onSubmit = onSubmit,
+        )
     }
 }
 
