@@ -157,9 +157,8 @@ internal fun VaultScreenContent(state: VaultUiState, onAction: (VaultAction) -> 
 
     LaunchedEffect(showBiometricSuccess) {
         if (showBiometricSuccess) {
-            delay(620)
+            delay(550)
             showBiometricSuccess = false
-            onAction(VaultAction.BiometricAuthenticated)
         }
     }
 
@@ -173,7 +172,10 @@ internal fun VaultScreenContent(state: VaultUiState, onAction: (VaultAction) -> 
             errorMessage = stringResource(R.string.incorrect_pin),
             onSubmit = { onAction(VaultAction.SubmitUnlockPin(pin = it)) },
             onBiometricAuthenticated = if (state.biometricEnabled) {
-                { showBiometricSuccess = true }
+                {
+                    showBiometricSuccess = true
+                    onAction(VaultAction.BiometricAuthenticated)
+                }
             } else {
                 null
             },

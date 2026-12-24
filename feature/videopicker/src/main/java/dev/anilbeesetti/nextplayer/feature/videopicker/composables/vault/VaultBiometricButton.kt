@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -32,21 +33,19 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 internal fun VaultBiometricButton(onAuthenticated: () -> Unit, modifier: Modifier = Modifier) {
     if (!rememberVaultBiometricAvailable()) return
 
-    var showPrompt by rememberSaveable { mutableStateOf(value = true) }
-    if (showPrompt) {
-        VaultBiometricPrompt(
-            title = stringResource(R.string.open_vault),
-            negativeButtonText = stringResource(R.string.use_vault_pin),
-            onResult = { authenticated ->
-                showPrompt = false
-                if (authenticated) onAuthenticated()
-            },
-        )
-    }
+    var promptTrigger by rememberSaveable { mutableIntStateOf(value = 1) }
+    VaultBiometricPrompt(
+        title = stringResource(R.string.open_vault),
+        negativeButtonText = stringResource(R.string.use_vault_pin),
+        trigger = promptTrigger,
+        onResult = { authenticated ->
+            if (authenticated) onAuthenticated()
+        },
+    )
 
     TextButton(
         modifier = modifier,
-        onClick = { showPrompt = true },
+        onClick = { promptTrigger++ },
     ) {
         Icon(
             imageVector = NextIcons.Fingerprint,
@@ -80,6 +79,7 @@ internal fun VaultBiometricPrompt(
     title: String,
     negativeButtonText: String,
     onResult: (Boolean) -> Unit,
+    trigger: Int = 1,
 ) {
     val activity = LocalActivity.current as? FragmentActivity ?: return
 
@@ -145,10 +145,11 @@ internal fun VaultBiometricPrompt(
         }
     }
 
-    var prompted by rememberSaveable { mutableStateOf(value = false) }
-    LaunchedEffect(key1 = prompt) {
-        if (!prompted) {
-            prompted = true
+    var lastHandledTrigger by rememberSaveable { mutableIntStateOf(value = 0) }
+    LaunchedEffect(key1 = prompt, key2 = trigger) {
+        if (trigger > lastHandledTrigger) {
+            lastHandledTrigger = trigger
+            active = true
             prompt.authenticate(promptInfo)
         }
     }
