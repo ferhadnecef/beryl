@@ -100,7 +100,6 @@ internal fun VaultBiometricPrompt(
                 override fun onAuthenticationSucceeded(
                     result: BiometricPrompt.AuthenticationResult,
                 ) {
-                    if (!active) return
                     active = false
                     currentOnResult(true)
                 }
@@ -108,12 +107,10 @@ internal fun VaultBiometricPrompt(
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     if (!active) return
                     active = false
-                    if (errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON &&
-                        errorCode != BiometricPrompt.ERROR_USER_CANCELED
-                    ) {
+                    if (errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON) {
                         Toast.makeText(
                             activity,
-                            "$errString ($errorCode)",
+                            "Bio err $errorCode: $errString",
                             Toast.LENGTH_SHORT,
                         ).show()
                     }
