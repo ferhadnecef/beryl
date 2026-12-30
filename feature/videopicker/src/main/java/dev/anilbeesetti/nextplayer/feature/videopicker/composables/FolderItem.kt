@@ -175,14 +175,6 @@ private fun FolderListItem(
             Column(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                if (preferences.showPathField) {
-                    Text(
-                        text = folder.path.substringBeforeLast(delimiter = "/"),
-                        maxLines = 1,
-                        style = MaterialTheme.typography.bodySmall,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
