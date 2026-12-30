@@ -69,8 +69,8 @@ class AppModule {
         .diskCache(
             DiskCache.Builder()
                 .fileSystem(FileSystem.SYSTEM)
-                .directory(context.filesDir.resolve(relative = "thumbnails"))
-                .maxSizePercent(percent = 1.0)
+                .directory(context.cacheDir.resolve(relative = "thumbnails"))
+                .maxSizeBytes(150L * 1024 * 1024)
                 .build(),
         )
         .crossfade(enable = true)

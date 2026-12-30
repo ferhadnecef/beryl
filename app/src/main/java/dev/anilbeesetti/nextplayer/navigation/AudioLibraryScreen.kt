@@ -235,8 +235,8 @@ fun AudioLibraryScreen(
     }
 
     LaunchedEffect(hasPerm) {
-        if (!hasPerm) return@LaunchedEffect
-        if (tracks.isEmpty()) loading = true
+        if (!hasPerm || cachedAudioTracks.isNotEmpty()) return@LaunchedEffect
+        loading = true
         val loaded = loadAudioTracks(context)
         cachedAudioTracks = loaded
         tracks = loaded

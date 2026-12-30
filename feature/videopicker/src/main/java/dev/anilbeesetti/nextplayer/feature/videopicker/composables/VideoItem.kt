@@ -25,8 +25,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,8 +53,6 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
-import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.delay
 
 @Composable
 fun VideoItem(
@@ -268,16 +264,12 @@ private fun ThumbnailView(
 ) {
     val context = LocalContext.current
     val isLocalVideo = remember(video.uriString) { video.isLocalUri() }
-    val isNew by produceState(
-        initialValue = video.isNew(thresholdDays = preferences.newVideoThresholdDays),
-        key1 = video.dateAdded,
-        key2 = video.lastPlayedAt,
-        key3 = preferences.newVideoThresholdDays,
+    val isNew = remember(
+        video.dateAdded,
+        video.lastPlayedAt,
+        preferences.newVideoThresholdDays,
     ) {
-        while (value) {
-            delay(60.seconds)
-            value = video.isNew(thresholdDays = preferences.newVideoThresholdDays)
-        }
+        video.isNew(thresholdDays = preferences.newVideoThresholdDays)
     }
     Box(
         modifier = modifier
@@ -297,6 +289,7 @@ private fun ThumbnailView(
             AsyncImage(
                 model = ImageRequest.Builder(context = context)
                     .data(video.uriString)
+                    .size(320, 200)
                     .crossfade(enable = true)
                     .build(),
                 contentDescription = null,
