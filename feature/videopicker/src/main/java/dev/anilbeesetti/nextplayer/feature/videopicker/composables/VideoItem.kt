@@ -113,8 +113,6 @@ fun VideoListItem(
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
-    val path = video.path.substringBeforeLast(delimiter = "/")
-    val showPath = preferences.showPathField && path.isNotBlank()
     val showSize =
         preferences.showSizeField && video.size > 0 && video.formattedFileSize.isNotBlank()
     val showResolution = preferences.showResolutionField && video.height > 0
@@ -159,31 +157,21 @@ fun VideoListItem(
                 overflow = TextOverflow.Ellipsis,
             )
         },
-        supportingContent = if (showPath || showSize || showResolution) {
+        supportingContent = if (showSize || showResolution) {
             {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    if (showPath) {
-                        Text(
-                            text = path,
-                            maxLines = 1,
-                            style = MaterialTheme.typography.bodySmall,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (showSize || showResolution) {
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            verticalArrangement = Arrangement.spacedBy(5.dp),
-                        ) {
-                            if (showSize) {
-                                InfoChip(text = video.formattedFileSize)
-                            }
-                            if (showResolution) {
-                                InfoChip(text = "${video.height}p")
-                            }
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        if (showSize) {
+                            InfoChip(text = video.formattedFileSize)
+                        }
+                        if (showResolution) {
+                            InfoChip(text = "${video.height}p")
                         }
                     }
                 }

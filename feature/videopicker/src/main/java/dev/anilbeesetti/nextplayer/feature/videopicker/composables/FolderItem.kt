@@ -143,18 +143,6 @@ private fun FolderListItem(
                         .aspectRatio(ratio = 20 / 17f),
                 )
 
-                if (preferences.showFolderDurationField) {
-                    InfoChip(
-                        text = Utils.formatDurationMillis(folder.totalDuration),
-                        modifier = Modifier
-                            .padding(end = 2.dp, bottom = 3.dp)
-                            .align(Alignment.BottomEnd),
-                        backgroundColor = Color.Black.copy(alpha = 0.6f),
-                        contentColor = Color.White,
-                        shape = MaterialTheme.shapes.extraSmall,
-                    )
-                }
-
                 if (folder.newVideosCount > 0) {
                     NewVideosCountBadge(
                         count = folder.newVideosCount,
@@ -266,19 +254,6 @@ private fun FolderGridItem(
                             )
                             .aspectRatio(ratio = 20 / 17f),
                     )
-
-                    if (preferences.showFolderDurationField) {
-                        InfoChip(
-                            text = Utils.formatDurationMillis(folder.totalDuration),
-                            modifier = Modifier
-                                .padding(5.dp)
-                                .padding(bottom = 3.dp)
-                                .align(Alignment.BottomEnd),
-                            backgroundColor = Color.Black.copy(alpha = 0.6f),
-                            contentColor = Color.White,
-                            shape = MaterialTheme.shapes.extraSmall,
-                        )
-                    }
 
                     if (folder.newVideosCount > 0) {
                         NewVideosCountBadge(
