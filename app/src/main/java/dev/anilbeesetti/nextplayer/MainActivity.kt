@@ -117,6 +117,8 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.MiniPlayerFullOverlay
 import dev.anilbeesetti.nextplayer.feature.player.ui.ProvideAudioPlaybackController
 import dev.anilbeesetti.nextplayer.feature.player.ui.rememberAudioQueuePlayer
 import dev.anilbeesetti.nextplayer.core.data.repository.PlaylistRepository
+import dev.anilbeesetti.nextplayer.feature.videopicker.navigation.MediaPickerRoute
+import dev.anilbeesetti.nextplayer.navigation.AudioPlaybackPersistenceEffect
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationBar
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationRail
 import dev.anilbeesetti.nextplayer.navigation.TopLevelDestination
@@ -285,6 +287,47 @@ class MainActivity : FragmentActivity() {
 
                     val mediaStack = navState.backStacks.getValue(TopLevelDestination.MEDIA.route)
                     val audioStack = navState.backStacks.getValue(TopLevelDestination.AUDIO.route)
+
+                    var restoredLastTab by rememberSaveable { mutableStateOf(false) }
+                    LaunchedEffect(prefs) {
+                        val loaded = prefs ?: return@LaunchedEffect
+                        if (!restoredLastTab) {
+                            restoredLastTab = true
+                            val targetDest = navState.destinations.firstOrNull {
+                                it.name == loaded.lastTopLevelTab
+                            }
+                            if (targetDest != null && navState.topLevelRoute != targetDest.route) {
+                                navState.switchTo(targetDest.route)
+                            }
+                        }
+                    }
+                    LaunchedEffect(navState.selectedIndex, restoredLastTab) {
+                        if (!restoredLastTab) return@LaunchedEffect
+                        val currentDest = navState.destinations.getOrNull(navState.selectedIndex) ?: return@LaunchedEffect
+                        if (prefs?.lastTopLevelTab != currentDest.name) {
+                            viewModel.updateLastTopLevelTab(currentDest.name)
+                        }
+                    }
+
+                    var restoredLastVideoFolder by rememberSaveable { mutableStateOf(false) }
+                    LaunchedEffect(prefs) {
+                        val loaded = prefs ?: return@LaunchedEffect
+                        if (!restoredLastVideoFolder) {
+                            restoredLastVideoFolder = true
+                            val savedFolder = loaded.lastVideoFolderPath
+                            if (!savedFolder.isNullOrBlank() && mediaStack.size == 1) {
+                                mediaStack.add(MediaPickerRoute(folderId = savedFolder))
+                            }
+                        }
+                    }
+                    val currentMediaKey = mediaStack.lastOrNull()
+                    LaunchedEffect(currentMediaKey, restoredLastVideoFolder) {
+                        if (!restoredLastVideoFolder) return@LaunchedEffect
+                        val route = currentMediaKey as? MediaPickerRoute ?: return@LaunchedEffect
+                        if (prefs?.lastVideoFolderPath != route.folderId) {
+                            viewModel.updateLastVideoFolderPath(route.folderId)
+                        }
+                    }
                     val playlistStack = navState.backStacks.getValue(
                         TopLevelDestination.PLAYLISTS.route,
                     )
@@ -534,6 +577,7 @@ fun NavigationLayout(
     }
 
     ProvideAudioPlaybackController {
+        AudioPlaybackPersistenceEffect()
         Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             modifier = modifier,

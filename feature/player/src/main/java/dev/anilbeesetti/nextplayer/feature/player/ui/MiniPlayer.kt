@@ -198,13 +198,23 @@ private fun rememberMiniAudioState(
 @OptIn(UnstableApi::class)
 @Composable
 fun rememberAudioQueuePlayer(): (List<MiniAudioTrack>, Int) -> Unit {
+    val playWithPosition = rememberAudioQueuePlayerWithPosition()
+    return remember(playWithPosition) {
+        { tracks, startIndex -> playWithPosition(tracks, startIndex, 0L) }
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+fun rememberAudioQueuePlayerWithPosition(): (List<MiniAudioTrack>, Int, Long) -> Unit {
     val context = LocalContext.current
     val controller = LocalAudioPlaybackController.current ?: rememberMediaController(clearSurfaceOnRelease = false)
 
     return remember(controller, context) {
-        fn@{ tracks, startIndex ->
+        fn@{ tracks, startIndex, startPositionMs ->
             if (tracks.isEmpty()) return@fn
             val safeIndex = startIndex.coerceIn(tracks.indices)
+            val safePos = startPositionMs.coerceAtLeast(0L)
             val activeController = controller
             if (activeController != null) {
                 val items = tracks.map { track ->
@@ -219,7 +229,7 @@ fun rememberAudioQueuePlayer(): (List<MiniAudioTrack>, Int) -> Unit {
                         )
                         .build()
                 }
-                activeController.setMediaItems(items, safeIndex, 0L)
+                activeController.setMediaItems(items, safeIndex, safePos)
                 activeController.prepare()
                 activeController.play()
             } else {
@@ -229,6 +239,9 @@ fun rememberAudioQueuePlayer(): (List<MiniAudioTrack>, Int) -> Unit {
                     Intent(context, PlayerActivity::class.java).apply {
                         data = target.uri
                         putExtra(PlayerApi.API_PLAYLIST, uris)
+                        if (safePos > 0L) {
+                            putExtra(PlayerApi.API_POSITION, safePos.toInt())
+                        }
                     },
                 )
             }

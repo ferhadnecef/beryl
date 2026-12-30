@@ -46,6 +46,16 @@ data class ApplicationPreferences(
     val thumbnailGenerationStrategy: ThumbnailGenerationStrategy =
         ThumbnailGenerationStrategy.FRAME_AT_PERCENTAGE,
     val thumbnailFramePosition: Float = DEFAULT_THUMBNAIL_FRAME_POSITION,
+
+    // Last playback / navigation state
+    val lastTopLevelTab: String = "MEDIA",
+    val lastVideoFolderPath: String? = null,
+    val lastAudioFolder: String? = null,
+    val lastAudioUri: String = "",
+    val lastAudioTitle: String = "",
+    val lastAudioArtist: String = "",
+    val lastAudioPositionMs: Long = 0L,
+    val lastAudioQueueUris: List<String> = emptyList(),
 ) {
 
     companion object {

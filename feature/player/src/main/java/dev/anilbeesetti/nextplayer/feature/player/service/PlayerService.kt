@@ -1371,10 +1371,19 @@ class PlayerService : MediaSessionService() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val player = mediaSession?.player ?: return
+        val mediaItem = player.currentMediaItem
+        val position = player.currentPosition
         if (!player.playWhenReady || player.mediaItemCount == 0 ||
             player.playbackState == Player.STATE_ENDED
         ) {
             serviceScope.launch { savePositionAndStopSession() }
+        } else if (mediaItem != null && position != C.TIME_UNSET && position > 0L) {
+            applicationScope.launch {
+                mediaRepository.updateMediumPosition(
+                    uri = mediaItem.mediaId,
+                    position = position,
+                )
+            }
         }
     }
 
@@ -1412,6 +1421,16 @@ class PlayerService : MediaSessionService() {
         loudnessEnhancer?.release()
         loudnessEnhancer = null
         mediaSession?.run {
+            val mediaItem = player.currentMediaItem
+            val position = player.currentPosition
+            if (mediaItem != null && position != C.TIME_UNSET && position > 0L) {
+                applicationScope.launch {
+                    mediaRepository.updateMediumPosition(
+                        uri = mediaItem.mediaId,
+                        position = position,
+                    )
+                }
+            }
             player.clearMediaItems()
             player.stop()
             player.removeListener(playbackStateListener)

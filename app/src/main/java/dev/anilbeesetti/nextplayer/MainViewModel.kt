@@ -27,6 +27,22 @@ class MainViewModel(private val preferencesRepository: PreferencesRepository) :
 
     // Application preferences are observed only; this view model has no input actions.
     override fun onAction(action: Nothing) = Unit
+
+    fun updateLastTopLevelTab(tabName: String) {
+        viewModelScope.launch {
+            preferencesRepository.updateApplicationPreferences { prefs ->
+                if (prefs.lastTopLevelTab == tabName) prefs else prefs.copy(lastTopLevelTab = tabName)
+            }
+        }
+    }
+
+    fun updateLastVideoFolderPath(folderPath: String?) {
+        viewModelScope.launch {
+            preferencesRepository.updateApplicationPreferences { prefs ->
+                if (prefs.lastVideoFolderPath == folderPath) prefs else prefs.copy(lastVideoFolderPath = folderPath)
+            }
+        }
+    }
 }
 
 sealed interface MainActivityUiState {

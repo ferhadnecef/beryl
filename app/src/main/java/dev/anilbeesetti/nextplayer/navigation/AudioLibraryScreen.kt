@@ -96,6 +96,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -118,6 +119,7 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.ui.MiniAudioTrack
 import dev.anilbeesetti.nextplayer.feature.player.ui.rememberAudioQueuePlayer
+import dev.anilbeesetti.nextplayer.feature.player.ui.rememberAudioQueuePlayerWithPosition
 import dev.anilbeesetti.nextplayer.feature.player.ui.rememberMiniPlayerVisible
 import dev.anilbeesetti.nextplayer.feature.player.utils.PlayerApi
 import kotlinx.coroutines.Dispatchers
@@ -146,13 +148,27 @@ fun EntryProviderScope<NavKey>.audioNavGraph(
     backStack: NavBackStack<NavKey>,
 ) {
     entry<AudioRoute> {
-        val playAudioQueue = rememberAudioQueuePlayer()
+        val playAudioQueue = rememberAudioQueuePlayerWithPosition()
+        val preferencesRepository: PreferencesRepository = koinInject()
+        val appPrefs by preferencesRepository.applicationPreferences.collectAsState(
+            initial = ApplicationPreferences(),
+        )
         AudioLibraryScreen(
             onPlayTracks = { tracks, startIndex ->
                 if (tracks.isEmpty()) return@AudioLibraryScreen
+                val target = tracks.getOrNull(startIndex)
+                val resumePos = if (target != null &&
+                    target.uri.toString() == appPrefs.lastAudioUri &&
+                    appPrefs.lastAudioPositionMs > 0L
+                ) {
+                    appPrefs.lastAudioPositionMs
+                } else {
+                    0L
+                }
                 playAudioQueue(
                     tracks.map { MiniAudioTrack(it.uri, it.title, it.artist) },
                     startIndex,
+                    resumePos,
                 )
             },
         )
@@ -168,9 +184,10 @@ fun AudioLibraryScreen(
     val scope = rememberCoroutineScope()
     val preferencesRepository: PreferencesRepository = koinInject()
     val playlistRepository: PlaylistRepository = koinInject()
-    val appPrefs by preferencesRepository.applicationPreferences.collectAsState(
-        initial = ApplicationPreferences(),
+    val loadedAppPrefs by preferencesRepository.applicationPreferences.collectAsState(
+        initial = null,
     )
+    val appPrefs = loadedAppPrefs ?: ApplicationPreferences()
     val allPlaylists by playlistRepository.observePlaylists().collectAsState(
         initial = emptyList(),
     )
@@ -200,7 +217,25 @@ fun AudioLibraryScreen(
     var showSearch by remember { mutableStateOf(false) }
     var showSortMenu by remember { mutableStateOf(false) }
     var groupByFolder by remember(appPrefs.audioFoldersFirst) { mutableStateOf(appPrefs.audioFoldersFirst) }
-    var selectedFolder by remember { mutableStateOf<String?>(null) }
+    var selectedFolder by rememberSaveable { mutableStateOf<String?>(null) }
+    var restoredAudioFolder by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(loadedAppPrefs) {
+        val prefs = loadedAppPrefs ?: return@LaunchedEffect
+        if (!restoredAudioFolder) {
+            restoredAudioFolder = true
+            if (selectedFolder == null && prefs.lastAudioFolder != null) {
+                selectedFolder = prefs.lastAudioFolder
+            }
+        }
+    }
+    LaunchedEffect(selectedFolder, restoredAudioFolder) {
+        if (!restoredAudioFolder) return@LaunchedEffect
+        if (loadedAppPrefs?.lastAudioFolder != selectedFolder) {
+            preferencesRepository.updateApplicationPreferences {
+                it.copy(lastAudioFolder = selectedFolder)
+            }
+        }
+    }
     var selectedFolderNames by remember { mutableStateOf<Set<String>>(emptySet()) }
     var selectedTrackUris by remember { mutableStateOf<Set<String>>(emptySet()) }
     var infoTrack by remember { mutableStateOf<AudioTrackItem?>(null) }
