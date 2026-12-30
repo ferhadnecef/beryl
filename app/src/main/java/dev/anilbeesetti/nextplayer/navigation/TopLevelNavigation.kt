@@ -1,24 +1,13 @@
 package dev.anilbeesetti.nextplayer.navigation
 
-import android.net.Uri
 import android.os.Build
 import android.view.RoundedCorner
 import androidx.annotation.StringRes
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
-import androidx.media3.common.Player
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
-import dev.anilbeesetti.nextplayer.feature.player.ui.LocalAudioPlaybackController
-import dev.anilbeesetti.nextplayer.feature.player.ui.isAudioOnlyPlayback
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
+import dev.anilbeesetti.nextplayer.feature.player.ui.RememberAudioPlaybackPersistence
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import androidx.compose.animation.AnimatedContent
@@ -839,108 +828,30 @@ fun NavigationView(
 
 @Composable
 internal fun AudioPlaybackPersistenceEffect() {
-    val controller = LocalAudioPlaybackController.current ?: return
     val preferencesRepository: PreferencesRepository = koinInject()
     val loadedPrefs by preferencesRepository.applicationPreferences.collectAsState(initial = null)
     val scope = rememberCoroutineScope()
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var restored by rememberSaveable { mutableStateOf(false) }
-
-    LaunchedEffect(controller, loadedPrefs) {
-        val prefs = loadedPrefs ?: return@LaunchedEffect
-        if (!restored) {
-            restored = true
-            if (controller.mediaItemCount == 0 && prefs.lastAudioUri.isNotBlank()) {
-                val queueUris = prefs.lastAudioQueueUris.ifEmpty { listOf(prefs.lastAudioUri) }
-                val startIndex = queueUris.indexOf(prefs.lastAudioUri).coerceAtLeast(0)
-                val items = queueUris.map { uriStr ->
-                    val parsed = Uri.parse(uriStr)
-                    val metaBuilder = MediaMetadata.Builder()
-                    if (uriStr == prefs.lastAudioUri) {
-                        if (prefs.lastAudioTitle.isNotBlank()) metaBuilder.setTitle(prefs.lastAudioTitle)
-                        if (prefs.lastAudioArtist.isNotBlank()) metaBuilder.setArtist(prefs.lastAudioArtist)
-                    } else {
-                        parsed.lastPathSegment?.let { metaBuilder.setTitle(it) }
-                    }
-                    MediaItem.Builder()
-                        .setUri(parsed)
-                        .setMediaId(uriStr)
-                        .setMediaMetadata(metaBuilder.build())
-                        .build()
-                }
-                controller.setMediaItems(items, startIndex, prefs.lastAudioPositionMs.coerceAtLeast(0L))
-                controller.prepare()
-            }
-        }
-    }
-
-    fun persistCurrentAudio() {
-        val item = controller.currentMediaItem ?: return
-        if (controller.playbackState == Player.STATE_IDLE ||
-            controller.playbackState == Player.STATE_ENDED ||
-            !controller.isAudioOnlyPlayback()
-        ) {
-            return
-        }
-        val uri = item.mediaId.ifBlank { item.localConfiguration?.uri?.toString().orEmpty() }
-        if (uri.isBlank()) return
-        val meta = controller.mediaMetadata
-        val title = meta.title?.toString()?.takeIf { it.isNotBlank() }
-            ?: item.localConfiguration?.uri?.lastPathSegment.orEmpty()
-        val artist = meta.artist?.toString().orEmpty()
-        val pos = controller.currentPosition.coerceAtLeast(0L)
-        val queueUris = (0 until controller.mediaItemCount).mapNotNull { idx ->
-            val m = controller.getMediaItemAt(idx)
-            m.mediaId.ifBlank { m.localConfiguration?.uri?.toString() }
-        }
-        scope.launch {
-            preferencesRepository.updateApplicationPreferences { prefs ->
-                prefs.copy(
-                    lastAudioUri = uri,
-                    lastAudioTitle = title,
-                    lastAudioArtist = artist,
-                    lastAudioPositionMs = pos,
-                    lastAudioQueueUris = queueUris,
-                )
-            }
-        }
-    }
-
-    DisposableEffect(controller, lifecycleOwner) {
-        val listener = object : Player.Listener {
-            override fun onEvents(player: Player, events: Player.Events) {
-                if (events.containsAny(
-                        Player.EVENT_MEDIA_ITEM_TRANSITION,
-                        Player.EVENT_IS_PLAYING_CHANGED,
-                        Player.EVENT_PLAYBACK_STATE_CHANGED,
+    RememberAudioPlaybackPersistence(
+        prefsLoaded = loadedPrefs != null,
+        lastUri = loadedPrefs?.lastAudioUri.orEmpty(),
+        lastTitle = loadedPrefs?.lastAudioTitle.orEmpty(),
+        lastArtist = loadedPrefs?.lastAudioArtist.orEmpty(),
+        lastPositionMs = loadedPrefs?.lastAudioPositionMs ?: 0L,
+        lastQueueUris = loadedPrefs?.lastAudioQueueUris.orEmpty(),
+        onPersist = { uri, title, artist, positionMs, queueUris ->
+            scope.launch {
+                preferencesRepository.updateApplicationPreferences { prefs ->
+                    prefs.copy(
+                        lastAudioUri = uri,
+                        lastAudioTitle = title,
+                        lastAudioArtist = artist,
+                        lastAudioPositionMs = positionMs,
+                        lastAudioQueueUris = queueUris,
                     )
-                ) {
-                    persistCurrentAudio()
                 }
             }
-        }
-        val lifecycleObserver = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP || event == Lifecycle.Event.ON_PAUSE) {
-                persistCurrentAudio()
-            }
-        }
-        controller.addListener(listener)
-        lifecycleOwner.lifecycle.addObserver(lifecycleObserver)
-        onDispose {
-            persistCurrentAudio()
-            controller.removeListener(listener)
-            lifecycleOwner.lifecycle.removeObserver(lifecycleObserver)
-        }
-    }
-
-    LaunchedEffect(controller) {
-        while (isActive) {
-            delay(3000L)
-            if (controller.isPlaying && controller.isAudioOnlyPlayback()) {
-                persistCurrentAudio()
-            }
-        }
-    }
+        },
+    )
 }
 
 @Composable
